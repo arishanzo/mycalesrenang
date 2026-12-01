@@ -52,7 +52,27 @@ export default function TransaksiPage() {
     return new Date(y, m - 1, d, 0, 0, 0, 0);
   };
 
-  const filtered = booking?.filter((s) => {
+  const startBoundary = toDateAtLocalStart(filterStartDate);
+  const endDate = toDateAtLocalStart(filterEndDate);
+  const endBoundary = endDate
+    ? new Date(endDate.getFullYear(), endDate.getMonth(), endDate.getDate() + 1)
+    : null;
+  const normalizeToLocalDate = (date: Date) =>
+    new Date(date.getFullYear(), date.getMonth(), date.getDate());
+
+  const dateFilteredBookings = booking?.filter((s) => {
+    const submittedAt = new Date(s.submitted_at ?? '');
+    const submittedDate = isFinite(submittedAt.getTime())
+      ? normalizeToLocalDate(submittedAt)
+      : null;
+
+    return (
+      (!startBoundary || (submittedDate !== null && submittedDate >= startBoundary)) &&
+      (!endBoundary || (submittedDate !== null && submittedDate < endBoundary))
+    );
+  }) ?? [];
+
+  const filtered = dateFilteredBookings.filter((s) => {
     const matchSearch =
       s.student_name.toLowerCase().includes(search.toLowerCase()) ||
       s.phone.toLowerCase().includes(search.toLowerCase());
@@ -61,49 +81,40 @@ export default function TransaksiPage() {
       filterMetode === 'Semua' ||
       MYCA_PACKAGES.find((p) => p.id === s?.package_id)?.type === filterMetode;
 
-    // Normalisasi tanggal supaya tidak kepengaruh jam/timezone dari Date parser
-    const tStart = new Date(s.submitted_at ?? '');
-    const startBoundary = toDateAtLocalStart(filterStartDate);
-    const endBoundary = toDateAtLocalStart(filterEndDate);
-
-    const normalizeToYMD = (d: Date) =>
-      new Date(d.getFullYear(), d.getMonth(), d.getDate(), 0, 0, 0, 0);
-
-    const tStartYMD = isFinite(tStart.getTime()) ? normalizeToYMD(tStart) : null;
-
-    const matchStartDate =
-      !startBoundary || (tStartYMD !== null && tStartYMD >= startBoundary);
-
-    const matchEndDate =
-      !endBoundary ||
-      (tStartYMD !== null &&
-        tStartYMD <=
-          normalizeToYMD(new Date(endBoundary.getFullYear(), endBoundary.getMonth(), endBoundary.getDate(), 23, 59, 59, 999)));
-
-    return matchSearch && matchStatus && matchProgram && matchStartDate && matchEndDate;
-  }) ?? [];
+    return matchSearch && matchStatus && matchProgram;
+  });
 
   const totalPages = Math.ceil(filtered.length / PAGE_SIZE);
   const paginated = filtered.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
 
-  const totalLunas = booking?.filter((t) => t.status ===  'Terkonfirmasi').reduce((a, t) => a + t.total_price, 0) ?? 0;
-    const monthKey = (date: Date) => date.toLocaleDateString('en-US', {
+  const totalLunas = dateFilteredBookings
+    .filter((t) => t.status === 'Terkonfirmasi')
+    .reduce((a, t) => a + t.total_price, 0);
+  const monthKey = (date: Date) =>
+    date.toLocaleDateString('en-US', {
       month: 'numeric',
       year: 'numeric',
       timeZone: 'Asia/Jakarta',
     });
-    const now = new Date();
-    const totalBulanIni = booking?.filter((t) => {  const d = new Date(t.start_date);
-        return (
-          t.status === "Terkonfirmasi" &&
-            monthKey(d) === monthKey(now)
-        );
-      }).reduce((a, t) => a + t.total_price, 0) ?? 0;
+  const now = new Date();
+  const totalBulanIni = dateFilteredBookings
+    .filter((t) => {
+      const submittedAt = new Date(t.submitted_at ?? '');
+      return (
+        t.status === 'Terkonfirmasi' &&
+        isFinite(submittedAt.getTime()) &&
+        monthKey(submittedAt) === monthKey(now)
+      );
+    })
+    .reduce((a, t) => a + t.total_price, 0);
 
-  const Pending = booking?.filter((t) => t.status ===  'Menunggu Konfirmasi').reduce((a, t) => a + t.total_price, 0) ?? 0;
-  const Perpanjangan = booking?.filter((t) => t.status ===  'Perpanjangan - Menunggu Konfirmasi').reduce((a, t) => a + t.total_price, 0) ?? 0;
-   
-  const totalPending = Pending + Perpanjangan;
+  const totalPending = dateFilteredBookings
+    .filter(
+      (t) =>
+        t.status === 'Menunggu Konfirmasi' ||
+        t.status === 'Perpanjangan - Menunggu Konfirmasi',
+    )
+    .reduce((a, t) => a + t.total_price, 0);
 
 const bulanNama = now.toLocaleDateString('id-ID', { month: 'long', timeZone: 'Asia/Jakarta' });
 const tahun = now.toLocaleDateString('id-ID', { year: 'numeric', timeZone: 'Asia/Jakarta' });
@@ -227,7 +238,10 @@ const handleHapus = async (id: string) => {
               <input
                 type="date"
                 value={filterStartDate}
-                onChange={(e) => setFilterStartDate(e.target.value)}
+                onChange={(e) => {
+                  setFilterStartDate(e.target.value);
+                  setCurrentPage(1);
+                }}
                 className="text-xs border border-slate-200 rounded-lg px-2.5 py-2 bg-slate-50 text-marine-700 outline-none focus:border-marine-400 cursor-pointer"
                 aria-label="Tanggal mulai"
               />
@@ -235,7 +249,10 @@ const handleHapus = async (id: string) => {
               <input
                 type="date"
                 value={filterEndDate}
-                onChange={(e) => setFilterEndDate(e.target.value)}
+                onChange={(e) => {
+                  setFilterEndDate(e.target.value);
+                  setCurrentPage(1);
+                }}
                 className="text-xs border border-slate-200 rounded-lg px-2.5 py-2 bg-slate-50 text-marine-700 outline-none focus:border-marine-400 cursor-pointer"
                 aria-label="Tanggal berakhir"
               />
