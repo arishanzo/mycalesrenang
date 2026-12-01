@@ -1,3 +1,5 @@
+import { DateTime } from "next-auth/providers/kakao";
+
 export interface SwimmingPackage {
   id: string;
   name: string;
@@ -94,6 +96,7 @@ export interface BookingSubmission {
    paymentProof?: File | string; // base64 image or file URL
   status: 'Perpanjangan - Menunggu Konfirmasi' | 'Menunggu Konfirmasi' | 'Terkonfirmasi' | 'Pembayaran Diterima' | 'Perpanjangan - Terkonfirmasi';
   end_date?: string;
+  submitted_at?: DateTime;
 }
 
 export interface CourseDays {

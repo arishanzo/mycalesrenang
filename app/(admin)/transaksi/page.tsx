@@ -62,7 +62,7 @@ export default function TransaksiPage() {
       MYCA_PACKAGES.find((p) => p.id === s?.package_id)?.type === filterMetode;
 
     // Normalisasi tanggal supaya tidak kepengaruh jam/timezone dari Date parser
-    const tStart = new Date(s.start_date);
+    const tStart = new Date(s.submitted_at ?? '');
     const startBoundary = toDateAtLocalStart(filterStartDate);
     const endBoundary = toDateAtLocalStart(filterEndDate);
 
