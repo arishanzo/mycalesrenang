@@ -6,7 +6,7 @@
 // };
 
 export const API_BASE_URL = (
-   'http://localhost:8080/api'
+   'https://api.lesrenangmyca.com/api'
 ).replace(/\/+$/, '');
 
 export async function fetchAPI<T>(
