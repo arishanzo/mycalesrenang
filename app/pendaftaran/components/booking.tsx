@@ -279,7 +279,7 @@ const handleFinishPayment = async () => {
 
         {/* Form Box */}
         <div className="bg-white rounded-3xl border border-marine-100 shadow-xl overflow-hidden premium-card-glass">
-          <form onSubmit={handleSubmitBooking} className="p-6 sm:p-10">
+          <div className="p-6 sm:p-10">
 
             {/* ── STEP 1: BIODATA SISWA ── */}
             {currentStep === 1 && (
@@ -379,7 +379,7 @@ const handleFinishPayment = async () => {
              
             )}
 
-          </form>
+          </div>
         </div>
       </div>
 
