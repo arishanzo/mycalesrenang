@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { PelatihShell } from '../components/PelatihShell';
 import { usePelatihSession } from '../hook/usePelatihSession';
 import { updatePelatih } from '@/app/services/pelatih.service';
@@ -31,14 +31,14 @@ function mapPelatihToProfile(p: Pelatih): CoachProfile {
 
 export default function PelatihBiodataPage() {
   const { pelatih } = usePelatihSession();
-  const [profile, setProfile] = useState<CoachProfile | null>(null);
+  if (!pelatih) return null;
+
+  return <PelatihBiodataContent pelatih={pelatih} />;
+}
+
+function PelatihBiodataContent({ pelatih }: { pelatih: Pelatih }) {
+  const [profile, setProfile] = useState<CoachProfile>(() => mapPelatihToProfile(pelatih));
   const [savedNotice, setSavedNotice] = useState(false);
-
-  useEffect(() => {
-    if (pelatih) setProfile(mapPelatihToProfile(pelatih));
-  }, [pelatih]);
-
-  if (!profile) return null;
 
   const initials = profile.fullName
     .split(' ')
@@ -53,7 +53,7 @@ export default function PelatihBiodataPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!pelatih?.id || !profile) return;
+    if (!pelatih.id) return;
     await updatePelatih(pelatih.id, {
       nama_lengkap: profile.fullName,
       nama_panggilan: profile.nickname,
