@@ -1,22 +1,43 @@
 'use client';
 
-import { useMemo, useState } from 'react';
-import { CheckCircle2, ShieldCheck, ShieldAlert, Clock4, X } from 'lucide-react';
+import { useMemo, useState, useCallback } from 'react';
+import { ShieldCheck, ShieldAlert, Clock4 } from 'lucide-react';
 import { PelatihShell } from '../components/PelatihShell';
-import {
-  AttendanceStatus,
-  INITIAL_SESSIONS,
-  PrivateSession,
-} from '../data/mockPelatih';
+import { usePelatihSession } from '../hook/usePelatihSession';
+import { usePelatihPenugasan } from '../hook/usePelatihPenugasan';
+import { usePelatihAbsensi } from '../hook/usePelatihAbsensi';
+import { PelatihPenugasanSiswa } from '../daftar/types/pelatih.types';
 import { AbsensiStats } from './components/AbsensiStats';
 import { AbsensiFilters } from './components/AbsensiFilters';
 import { AbsensiTable } from './components/AbsensiTable';
 import { AbsensiDrawer } from './components/AbsensiDrawer';
+import { getAbsensiByPelatihId } from '@/app/services/pelatih.service';
+import { PelatihAbsensiLes } from '../daftar/types/pelatih.types';
 
-const TODAY_DATE = '2026-12-06';
+const TODAY = (() => {
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, '0');
+  const d = String(now.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+})();
+
+function toYMDLocal(dateStr: string): string {
+  if (!dateStr) return '';
+  if (dateStr.includes('T')) {
+    const ms = Date.parse(dateStr);
+    if (!isNaN(ms)) {
+      const wib = new Date(ms + 7 * 60 * 60 * 1000);
+      const y = wib.getUTCFullYear();
+      const mo = String(wib.getUTCMonth() + 1).padStart(2, '0');
+      const d = String(wib.getUTCDate()).padStart(2, '0');
+      return `${y}-${mo}-${d}`;
+    }
+  }
+  return dateStr.slice(0, 10);
+}
 
 type AccountStatus = 'active' | 'pending' | 'suspended';
-const ACCOUNT_STATUS: AccountStatus = 'active'; // ganti sesuai data akun
 
 const ACCOUNT_BANNER = {
   active: {
@@ -36,157 +57,114 @@ const ACCOUNT_BANNER = {
   },
 } as const;
 
-const formatAttendedNow = () =>
-  new Intl.DateTimeFormat('id-ID', {
-    day: '2-digit',
-    month: 'short',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-    timeZone: 'Asia/Jakarta',
-  }).format(new Date()) + ' WIB';
-
 export default function PelatihAbsensiPage() {
-  const [sessions, setSessions] = useState<PrivateSession[]>(INITIAL_SESSIONS);
+  const { pelatih, session } = usePelatihSession();
+  const { penugasan, loading: loadingPenugasan } = usePelatihPenugasan(pelatih?.id);
+  const { absensi: absensiInit, loading: loadingAbsensi } = usePelatihAbsensi(pelatih?.id);
+
+  // absensi bisa di-refresh setelah simpan tanpa reload halaman
+  const [absensiOverride, setAbsensiOverride] = useState<PelatihAbsensiLes[] | null>(null);
+  const absensiList = absensiOverride ?? absensiInit;
+
   const [search, setSearch] = useState('');
-  const [statusFilter, setStatusFilter] = useState<'Semua' | AttendanceStatus>('Semua');
+  const [statusFilter, setStatusFilter] = useState<'Semua' | 'Aktif' | 'Selesai' | 'Dijeda' | 'Dibatalkan'>('Semua');
   const [scope, setScope] = useState<'today' | 'all'>('all');
-  const [toastMessage, setToastMessage] = useState('');
-  const [activeSessionId, setActiveSessionId] = useState<string | null>(null);
+  const [activePenugasan, setActivePenugasan] = useState<PelatihPenugasanSiswa | null>(null);
 
-  const activeSession = useMemo(
-    () => sessions.find((s) => s.id === activeSessionId) ?? null,
-    [sessions, activeSessionId]
-  );
+  const statusAkun = session?.user?.status_akun ?? pelatih?.status_akun ?? '';
+  const accountStatus: AccountStatus =
+    statusAkun === 'Aktif' ? 'active' :
+    statusAkun === 'Nonaktif' ? 'suspended' : 'pending';
 
-  const filteredSessions = useMemo(() => {
+  const filteredPenugasan = useMemo(() => {
     const q = search.trim().toLowerCase();
-    return sessions.filter((item) => {
-      if (scope === 'today' && item.date !== TODAY_DATE) return false;
-      if (statusFilter !== 'Semua' && item.status !== statusFilter) return false;
+    return penugasan.filter((p) => {
+      if (statusFilter !== 'Semua' && p.status_penugasan !== statusFilter) return false;
+      if (scope === 'today') {
+        // tampilkan penugasan yang hari kursusnya sesuai hari ini
+        const hariIni = new Intl.DateTimeFormat('id-ID', { weekday: 'long' }).format(new Date());
+        if (!p.hari_kursus.toLowerCase().includes(hariIni.toLowerCase())) return false;
+      }
       if (!q) return true;
       return (
-        item.studentName.toLowerCase().includes(q) ||
-        item.bookingCode.toLowerCase().includes(q) ||
-        item.courseDays.toLowerCase().includes(q) ||
-        item.locationName.toLowerCase().includes(q) ||
-        item.programName.toLowerCase().includes(q)
+        p.nama_siswa.toLowerCase().includes(q) ||
+        p.kode_booking.toLowerCase().includes(q) ||
+        p.nama_lokasi_kolam.toLowerCase().includes(q) ||
+        p.nama_program.toLowerCase().includes(q)
       );
     });
-  }, [sessions, search, statusFilter, scope]);
+  }, [penugasan, search, statusFilter, scope]);
 
   const metrics = useMemo(() => {
-    const todayTotal = sessions.filter((s) => s.date === TODAY_DATE).length;
-    const todayDone = sessions.filter(
-      (s) => s.date === TODAY_DATE && s.status === 'Hadir'
+    const hariIni = new Intl.DateTimeFormat('id-ID', { weekday: 'long' }).format(new Date());
+    const todayTotal = penugasan.filter((p) =>
+      p.hari_kursus.toLowerCase().includes(hariIni.toLowerCase()) && p.status_penugasan === 'Aktif'
     ).length;
-    const totalHadir = sessions.filter((s) => s.status === 'Hadir').length;
-    const pendingCount = sessions.filter((s) => s.status === 'Terjadwal').length;
+    const todayDone = absensiList.filter((a) => toYMDLocal(a.tanggal_sesi) === TODAY && a.status_kehadiran === 'Hadir').length;
+    const totalHadir = absensiList.filter((a) => a.status_kehadiran === 'Hadir').length;
+    const pendingCount = penugasan.filter((p) => p.status_penugasan === 'Aktif').length;
     return { todayTotal, todayDone, totalHadir, pendingCount };
-  }, [sessions]);
+  }, [penugasan, absensiList]);
 
-  const showToast = (msg: string) => {
-    setToastMessage(msg);
-    setTimeout(() => setToastMessage(''), 3000);
-  };
+  // Refresh absensi setelah simpan
+  const handleSaved = useCallback(async () => {
+    if (!pelatih?.id) return;
+    try {
+      const fresh = await getAbsensiByPelatihId(pelatih.id) as PelatihAbsensiLes[];
+      setAbsensiOverride(fresh);
+    } catch { /* biarkan data lama */ }
+  }, [pelatih]);
 
-  const handleQuickAttend = (session: PrivateSession) => {
-    const nowLabel = formatAttendedNow();
-    setSessions((prev) =>
-      prev.map((item) =>
-        item.id === session.id
-          ? { ...item, status: 'Hadir', attendedAt: nowLabel }
-          : item
-      )
-    );
-    showToast(`Kehadiran ${session.studentName} berhasil dicatat.`);
-  };
-
-  const handleSaveDrawer = (
-    sessionId: string,
-    payload: {
-      status: AttendanceStatus;
-      date: string;
-      sessionDay: string;
-      courseTime: string;
-      time: string;
-      skillFocus: string;
-      coachNotes: string;
-    }
-  ) => {
-    const target = sessions.find((s) => s.id === sessionId);
-    const attendedAt =
-      payload.status === 'Hadir'
-        ? target?.attendedAt || formatAttendedNow()
-        : undefined;
-
-    setSessions((prev) =>
-      prev.map((item) =>
-        item.id === sessionId ? { ...item, ...payload, attendedAt } : item
-      )
-    );
-    if (target) {
-      showToast(`Absensi & jadwal ${target.studentName} diperbarui.`);
-    }
-    setActiveSessionId(null);
-  };
+  const loading = loadingPenugasan || loadingAbsensi;
 
   return (
     <PelatihShell
       title="Absensi Les Private"
-      subtitle="Sesuai hari, jam, dan tanggal mulai pilihan siswa saat pendaftaran"
+      subtitle="Daftar penugasan siswa dan pencatatan kehadiran sesi"
     >
       <div className="space-y-6">
-        {/* Banner status akun */}
-        <div className={`flex items-center gap-3 rounded-xl border px-4 py-3 text-xs font-medium ${ACCOUNT_BANNER[ACCOUNT_STATUS].style}`}>
-          {ACCOUNT_BANNER[ACCOUNT_STATUS].icon}
-          <span>{ACCOUNT_BANNER[ACCOUNT_STATUS].text}</span>
+        <div className={`flex items-center gap-3 rounded-xl border px-4 py-3 text-xs font-medium ${ACCOUNT_BANNER[accountStatus].style}`}>
+          {ACCOUNT_BANNER[accountStatus].icon}
+          <span>{ACCOUNT_BANNER[accountStatus].text}</span>
         </div>
-        {toastMessage && (
-          <div className="flex items-center justify-between gap-3 rounded-xl border border-emerald-200 bg-emerald-50/90 px-4 py-3 text-xs font-medium text-emerald-800">
-            <div className="flex items-center gap-2">
-              <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-              <span>{toastMessage}</span>
-            </div>
-            <button
-              type="button"
-              onClick={() => setToastMessage('')}
-              className="text-emerald-600 hover:text-emerald-900 cursor-pointer"
-            >
-              <X className="w-3.5 h-3.5" />
-            </button>
-          </div>
+
+        {loading ? (
+          <div className="py-16 text-center text-sm text-slate-400">Memuat data...</div>
+        ) : (
+          <>
+            <AbsensiStats
+              todayTotal={metrics.todayTotal}
+              todayDone={metrics.todayDone}
+              pendingCount={metrics.pendingCount}
+              totalHadir={metrics.totalHadir}
+            />
+
+            <AbsensiFilters
+              search={search}
+              onSearchChange={setSearch}
+              scope={scope}
+              onScopeChange={setScope}
+              statusFilter={statusFilter}
+              onStatusFilterChange={setStatusFilter}
+            />
+
+            <AbsensiTable
+              penugasan={filteredPenugasan}
+              absensiList={absensiList}
+              onAbsensi={setActivePenugasan}
+            />
+          </>
         )}
-
-        <AbsensiStats
-          todayTotal={metrics.todayTotal}
-          todayDone={metrics.todayDone}
-          pendingCount={metrics.pendingCount}
-          totalHadir={metrics.totalHadir}
-        />
-
-        <AbsensiFilters
-          search={search}
-          onSearchChange={setSearch}
-          scope={scope}
-          onScopeChange={setScope}
-          statusFilter={statusFilter}
-          onStatusFilterChange={setStatusFilter}
-        />
-
-        <AbsensiTable
-          sessions={filteredSessions}
-          onQuickAttend={handleQuickAttend}
-          onOpenDrawer={(session) => setActiveSessionId(session.id)}
-        />
       </div>
 
-      {activeSession && (
+      {activePenugasan && pelatih?.id && (
         <AbsensiDrawer
-          key={activeSession.id}
-          session={activeSession}
-          onClose={() => setActiveSessionId(null)}
-          onSave={handleSaveDrawer}
+          key={activePenugasan.id}
+          penugasan={activePenugasan}
+          pelatihId={pelatih.id}
+          absensiList={absensiList}
+          onClose={() => setActivePenugasan(null)}
+          onSaved={handleSaved}
         />
       )}
     </PelatihShell>

@@ -1,13 +1,21 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { AlertCircle, ArrowRight, Eye, EyeOff, Loader2 } from 'lucide-react';
 import { loginPelatih } from '@/app/services/pelatihauth.service';
+import { usePelatihSession } from '../../hook/usePelatihSession';
 
 export function LoginForm() {
   const router = useRouter();
+  const { session, loading: sessionLoading } = usePelatihSession();
+
+  useEffect(() => {
+    if (!sessionLoading && session?.loggedIn) {
+      router.replace('/pelatih/absensi');
+    }
+  }, [sessionLoading, session, router]);
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');

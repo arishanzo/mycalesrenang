@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { PelatihSessionProvider } from "./hook/PelatihSessionProviderClient";
 
 export const metadata: Metadata = {
   title: "Portal Pelatih — MYCA Center of Aquatic",
@@ -10,5 +11,5 @@ export default function PelatihLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  return <>{children}</>;
+  return <PelatihSessionProvider>{children}</PelatihSessionProvider>;
 }

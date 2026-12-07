@@ -1,9 +1,9 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { logout } from '@/app/services/auth.service';
-import { INITIAL_COACH_PROFILE } from '../data/mockPelatih';
+import { logout } from '@/app/services/pelatihauth.service';
+import { usePelatihSession } from '../hook/usePelatihSession';
 import { PelatihSidebar } from './PelatihSidebar';
 import { PelatihTopbar } from './PelatihTopbar';
 
@@ -11,19 +11,27 @@ interface PelatihShellProps {
   children: React.ReactNode;
   title: string;
   subtitle?: string;
-  coachName?: string;
 }
 
 export function PelatihShell({
   children,
   title,
   subtitle,
-  coachName = INITIAL_COACH_PROFILE.fullName,
 }: PelatihShellProps) {
   const router = useRouter();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
+  const { session, pelatih, loading } = usePelatihSession();
 
+  useEffect(() => {
+    if (!loading && !session?.loggedIn) {
+      router.replace('/pelatih/login');
+    }
+  }, [loading, session, router]);
+
+  if (loading || !session?.loggedIn) return null;
+
+  const coachName = pelatih?.nama_lengkap ?? session.user?.nama_lengkap ?? '';
   const initials = coachName
     .split(' ')
     .slice(0, 2)
@@ -35,8 +43,9 @@ export function PelatihShell({
     try {
       await logout();
     } catch {
-      // Tetap arahkan ke halaman login pelatih meski sesi sudah berakhir
+      // tetap redirect meski sesi sudah berakhir
     } finally {
+      setLoggingOut(false);
       router.replace('/pelatih/login');
     }
   };

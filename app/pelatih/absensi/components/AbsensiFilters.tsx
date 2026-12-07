@@ -1,23 +1,18 @@
 'use client';
 
 import { Search, SlidersHorizontal } from 'lucide-react';
-import { AttendanceStatus } from '../../data/mockPelatih';
 
-const FILTER_OPTIONS: Array<'Semua' | AttendanceStatus> = [
-  'Semua',
-  'Terjadwal',
-  'Hadir',
-  'Reschedule',
-  'Tidak Hadir',
-];
+type StatusFilter = 'Semua' | 'Aktif' | 'Selesai' | 'Dijeda' | 'Dibatalkan';
+
+const FILTER_OPTIONS: StatusFilter[] = ['Semua', 'Aktif', 'Dijeda', 'Selesai', 'Dibatalkan'];
 
 interface AbsensiFiltersProps {
   search: string;
   onSearchChange: (value: string) => void;
   scope: 'today' | 'all';
   onScopeChange: (value: 'today' | 'all') => void;
-  statusFilter: 'Semua' | AttendanceStatus;
-  onStatusFilterChange: (value: 'Semua' | AttendanceStatus) => void;
+  statusFilter: StatusFilter;
+  onStatusFilterChange: (value: StatusFilter) => void;
 }
 
 export function AbsensiFilters({
