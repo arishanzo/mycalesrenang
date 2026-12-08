@@ -38,6 +38,7 @@ const router = useRouter();
     : pathname.includes('transaksi') ? 'transaksi'
     : pathname.includes('setting-akun') ? 'setting-akun'
     : pathname.includes('jadwal') ? 'jadwal'
+    : pathname.includes('pelatih-admin') ? 'pelatih-admin'
      : pathname.includes('vouchers') ? 'vouchers' 
     : pathname.includes('sertifikat') ? 'sertifikat' :
       pathname.includes('promosi') ? 'promosi'

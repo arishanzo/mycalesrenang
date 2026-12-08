@@ -5,12 +5,7 @@ import { fetchAPI } from "../libs/api";
 import { usePathname, useRouter } from "next/navigation";
 import { Loader2 } from "lucide-react";
 import { AuthProvider } from "../context/authProvider";
-
-
-type SessionResponse = {
-  loggedIn: boolean;
-  user?: { id: number; email: string };
-};
+import { AuthSession, resolveAccountType } from "../types/auth";
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
 
@@ -18,41 +13,52 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
   
    const [loading, setLoading] = useState(true);
+   const [authorizedPath, setAuthorizedPath] = useState<string | null>(null);
 
     const router = useRouter();
    useEffect(() => {
+     if (pathname === '/login') return;
+
+    let active = true;
+
     const checkSession = async () => {
       try {
-        const res = await fetchAPI<SessionResponse>("/auth/session", {
+        const res = await fetchAPI<AuthSession>("/auth/session", {
           credentials: "include",
         });
 
-        if (res.loggedIn) {
-          router.replace(pathname);
-          setLoading(false);
+        if (!active) return;
+
+        const accountType = res.loggedIn ? resolveAccountType(res, 'admin') : null;
+        if (accountType === 'admin') {
+          setAuthorizedPath(pathname);
           return;
         }
 
-        router.replace("/login");
-      } catch (err) {
-        // Token expired / invalid -> redirect tanpa bikin Uncaught
-        const e = err as { message?: unknown; code?: string };
-        if (e?.code === "AUTH_EXPIRED" || /token expired|invalid token|login again/i.test(String(e?.message))) {
-          router.replace("/login");
-          return;
-        }
+        router.replace(accountType === 'pelatih' ? '/pelatih/absensi' : '/login');
+      } catch {
+        if (active) router.replace('/login');
       }finally{
-         setLoading(false);
+        if (active) setLoading(false);
       }
     };
 
-  const timeoutId = setTimeout(checkSession, 5000);
+    void checkSession();
 
-  return () => clearTimeout(timeoutId);
+    return () => { active = false; };
 }, [router, pathname]);
 
+if (pathname === '/login') {
+  return (
+    <AuthProvider>
+      <div className="min-h-screen bg-marine-50" suppressHydrationWarning>
+        {children}
+      </div>
+    </AuthProvider>
+  );
+}
 
-if (loading) {
+if (loading || (pathname !== '/login' && authorizedPath !== pathname)) {
   return (
     <div className="flex items-center justify-center h-screen">
       <Loader2 className="w-12 h-12 animate-spin text-blue-500" />

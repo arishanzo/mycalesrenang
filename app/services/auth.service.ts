@@ -1,4 +1,5 @@
 import { fetchAPI } from "../libs/api";
+import { resolveAccountType } from "../types/auth";
 import { LoginCredentials, LoginResponse, UbahPasswordCredentials } from "../types/types";
 
 
@@ -12,7 +13,7 @@ export const login = async ( credentials: LoginCredentials): Promise<LoginRespon
     credentials: "include",
   });
 
-  return res;
+  return { ...res, role: resolveAccountType(res, "admin") ?? undefined };
 };
 
 

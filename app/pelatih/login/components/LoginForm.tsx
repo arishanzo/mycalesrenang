@@ -37,8 +37,16 @@ export function LoginForm() {
     setLoading(true);
     try {
       const res = await loginPelatih({ email: trimmedEmail, password });
-      if (res?.token) {
+      if (res?.token && res.role === 'pelatih') {
         router.push('/pelatih/absensi');
+        return;
+      }
+      if (res?.token && res.role === 'admin') {
+        router.replace('/dashboard');
+        return;
+      }
+      if (res?.token) {
+        setError('Akun ini tidak memiliki akses ke panel pelatih.');
         return;
       }
       setError(res?.user?.message || 'Kredensial tidak valid. Silakan periksa kembali.');

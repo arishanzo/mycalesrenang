@@ -39,7 +39,7 @@ export interface PelatihPenugasanSiswa {
   kode_booking: string;
   kode_paket: string;
   nama_program: string;
-  kategori_kelas: 'Privat Anak' | 'Privat Dewasa' | 'Semi Privat' | 'Home Visit';
+  kategori_kelas: 'Privat Anak' | 'Privat Dewasa' | 'Semi Privat' | 'Grup' | 'Home Visit' | 'One Course';
   paket_bulanan?: string;
   kode_lokasi: string;
   nama_lokasi_kolam: string;
@@ -50,7 +50,6 @@ export interface PelatihPenugasanSiswa {
   hari_kursus: string;
   jam_kursus: string;
   tanggal_mulai: string;
-  tanggal_selesai?: string;
   frekuensi_mingguan?: string;
   total_pertemuan?: number;
   catatan_pendaftaran?: string;
@@ -58,6 +57,11 @@ export interface PelatihPenugasanSiswa {
   dibuat_pada?: string;
   diperbarui_pada?: string;
 }
+
+export type PelatihPenugasanInput = Omit<
+  PelatihPenugasanSiswa,
+  'id' | 'dibuat_pada' | 'diperbarui_pada'
+>;
 
 export interface PelatihAbsensiLes {
   id?: number;

@@ -59,6 +59,9 @@ export const deleteSertifikasi = async (id: string | number): Promise<void> =>
   });
 
 // ─── Penugasan Siswa ──────────────────────────────────────────────────────────
+export const getAllPenugasan = async (): Promise<PelatihPenugasanSiswa[]> =>
+  await fetchAPI<PelatihPenugasanSiswa[]>(`${BASE}/penugasan`);
+
 export const getPenugasanByPelatihId = async (pelatih_id: string | number): Promise<PelatihPenugasanSiswa[]> =>
   await fetchAPI<PelatihPenugasanSiswa[]>(`${BASE}/penugasan/pelatih/${pelatih_id}`);
 
@@ -68,11 +71,24 @@ export const getPenugasanById = async (id: string | number): Promise<PelatihPenu
 export const getPenugasanByKodeBooking = async (kode_booking: string): Promise<PelatihPenugasanSiswa> =>
   await fetchAPI<PelatihPenugasanSiswa>(`${BASE}/penugasan/booking/${kode_booking}`);
 
-export const createPenugasan = async (data: Partial<PelatihPenugasanSiswa>): Promise<PelatihPenugasanSiswa> =>
+export const createPenugasan = async (data: PelatihPenugasanSiswa): Promise<PelatihPenugasanSiswa> =>
   await fetchAPI<PelatihPenugasanSiswa>(`${BASE}/penugasan`, {
     method: "POST",
     headers: { ...authHeaders, "Content-Type": "application/json" },
     body: JSON.stringify(data),
+  });
+
+export const updatePenugasan = async (id: string | number, data: Partial<PelatihPenugasanSiswa>): Promise<PelatihPenugasanSiswa> =>
+  await fetchAPI<PelatihPenugasanSiswa>(`${BASE}/penugasan/${id}`, {
+    method: "PUT",
+    headers: { ...authHeaders, "Content-Type": "application/json" },
+    body: JSON.stringify(data),
+  });
+
+export const deletePenugasan = async (id: string | number): Promise<void> =>
+  await fetchAPI<void>(`${BASE}/penugasan/${id}`, {
+    method: "DELETE",
+    headers: { ...authHeaders },
   });
 
 export const updateStatusPenugasan = async (id: string | number, data: Partial<PelatihPenugasanSiswa>): Promise<PelatihPenugasanSiswa> =>
@@ -107,6 +123,9 @@ export const updateKehadiranAbsensi = async (id: string | number, data: Partial<
   });
 
 // ─── Slip Gaji ────────────────────────────────────────────────────────────────
+export const getAllSlipGaji = async (): Promise<PelatihSlipGaji[]> =>
+  await fetchAPI<PelatihSlipGaji[]>(`${BASE}/slip-gaji`);
+
 export const getSlipGajiByPelatihId = async (pelatih_id: string | number): Promise<PelatihSlipGaji[]> =>
   await fetchAPI<PelatihSlipGaji[]>(`${BASE}/slip-gaji/pelatih/${pelatih_id}`);
 
@@ -128,6 +147,12 @@ export const updateStatusSlipGaji = async (id: string | number, data: Partial<Pe
     method: "PATCH",
     headers: { ...authHeaders, "Content-Type": "application/json" },
     body: JSON.stringify(data),
+  });
+
+export const konfirmasiGajiTerkirim = async (id: string | number): Promise<PelatihSlipGaji> =>
+  await updateStatusSlipGaji(id, {
+    status_pencairan: "Sudah Ditransfer",
+    tanggal_dibayar: new Date().toISOString(),
   });
 
 export const updateNominalSlipGaji = async (id: string | number, data: Partial<PelatihSlipGaji>): Promise<PelatihSlipGaji> =>

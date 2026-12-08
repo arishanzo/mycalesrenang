@@ -116,10 +116,18 @@ export interface UbahPasswordCredentials {
 
 export interface LoginResponse {
   token: string;
+  role?: string;
+  type?: string;
   user: {
     id: string;
     name: string;
     email: string;
     message: string;
+    role?: string;
+    type?: string;
+    iduser?: string | number;
+    kode_pelatih?: string;
+    kode_pendaftaran?: string;
+    status_akun?: string;
   };
 }

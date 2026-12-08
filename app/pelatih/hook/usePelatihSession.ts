@@ -4,8 +4,9 @@ import { createContext, createElement, useContext, useEffect, useState, ReactNod
 import { fetchAPI } from '@/app/libs/api';
 import { Pelatih } from '@/app/pelatih/daftar/types/pelatih.types';
 import { getPelatihByEmail } from '@/app/services/pelatih.service';
+import { AuthIdentity, AuthSession, resolveAccountType } from '@/app/types/auth';
 
-interface PelatihSessionUser {
+interface PelatihSessionUser extends AuthIdentity {
   kode_pelatih: string;
   nama_lengkap: string;
   nama_panggilan: string;
@@ -13,8 +14,7 @@ interface PelatihSessionUser {
   status_akun: string;
 }
 
-interface PelatihSessionResponse {
-  loggedIn: boolean;
+interface PelatihSessionResponse extends AuthSession {
   user?: PelatihSessionUser;
 }
 
@@ -44,9 +44,15 @@ export function PelatihSessionProvider({ children }: { children: ReactNode }) {
           credentials: 'include',
         });
         if (cancelled) return;
-        setSession(s);
 
-        if (s.loggedIn && s.user?.email) {
+        if (!s.loggedIn || resolveAccountType(s) !== 'pelatih') {
+          setSession({ ...s, loggedIn: false });
+          setPelatih(null);
+          return;
+        }
+
+        setSession(s);
+        if (s.user?.email) {
           const data = await getPelatihByEmail(s.user.email) as Pelatih;
           if (!cancelled) setPelatih(data);
         }

@@ -6,12 +6,8 @@ import Image from 'next/image';
 import { fetchAPI } from '@/app/libs/api';
 import { login } from '@/app/services/auth.service';
 import { LoginCredentials } from '@/app/types/types';
+import { AuthSession, resolveAccountType } from '@/app/types/auth';
 import { Loader2 } from "lucide-react";
-
-type SessionResponse = {
-  loggedIn: boolean;
-  user?: { iduser: string; email: string };
-};
 
 export default function AdminLogin() {
   const router = useRouter();
@@ -24,12 +20,17 @@ export default function AdminLogin() {
   useEffect(() => {
    const checkSession = async () => {
   try {
-    const res = await fetchAPI<SessionResponse>("/auth/session", {
+    const res = await fetchAPI<AuthSession>("/auth/session", {
       credentials: "include",
     });
 
-    if (res.loggedIn) {
+    if (res.loggedIn && resolveAccountType(res, 'admin') === 'admin') {
       router.replace("/dashboard");
+      return;
+    }
+
+    if (res.loggedIn && resolveAccountType(res, 'admin') === 'pelatih') {
+      router.replace("/pelatih/absensi");
       return;
     }
 
@@ -59,17 +60,21 @@ export default function AdminLogin() {
     setLoading(true);
 
     try {
-      const res = await login({ email: form.email, password: form.password });
-      if (res?.token) {
-        router.push("/dashboard");
-       } else {
-      // login gagal, tampilkan pesan dari API
+    const res = await login({ email: form.email, password: form.password });
+    if (res?.token && res.role === 'admin') {
+      router.replace("/dashboard");
+    } else if (res?.token && res.role === 'pelatih') {
+      router.replace("/pelatih/absensi");
+    } else if (res?.token) {
+      setError('Akun ini tidak memiliki akses ke panel admin.');
+    } else {
       setError(res?.user?.message || 'Login gagal.');
     }
     } catch(err: unknown) {
       const errorMessage = err instanceof Error ? err.message : 'Terjadi kesalahan saat menghubungkan ke server.';
       setError(errorMessage || 'Terjadi kesalahan saat menghubungkan ke server.');
-      setLoading(false);
+    } finally {
+    setLoading(false);
     }
   };
 

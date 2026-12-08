@@ -1,6 +1,7 @@
 
 import { fetchAPI } from "../libs/api";
 import { Pelatih } from "../pelatih/daftar/types/pelatih.types";
+import { resolveAccountType } from "../types/auth";
 
 
 
@@ -14,6 +15,8 @@ export interface LoginCredentials {
 
 export interface LoginResponse {
   token: string;
+  role?: string;
+  type?: string;
   user: {
     kode_pendaftaran: string;
     nama_lengkap: string;
@@ -21,6 +24,9 @@ export interface LoginResponse {
     email: string;
     status_akun: string;
     message: string;
+    role?: string;
+    type?: string;
+    kode_pelatih?: string;
   };
 }
 
@@ -35,7 +41,7 @@ export const loginPelatih = async ( credentials: LoginCredentials): Promise<Logi
     credentials: "include",
   });
 
-  return res;
+  return { ...res, role: resolveAccountType(res, "pelatih") ?? undefined };
 };
 
 

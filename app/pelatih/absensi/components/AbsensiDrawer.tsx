@@ -111,7 +111,7 @@ export function AbsensiDrawer({ penugasan, pelatihId, absensiList, onClose, onSa
         pelatih_id: pelatihId,
         penugasan_id: penugasan.id!,
         kode_sesi: `SES-${penugasan.kode_booking}-${tanggal}-${Date.now()}`,
-        hari_sesi: hari as PelatihPenugasanSiswa['hari_kursus'],
+        hari_sesi: hari as PelatihAbsensiLes['hari_sesi'],
         tanggal_sesi: tanggal,
         jam_sesi: jam,
         status_kehadiran: status,
