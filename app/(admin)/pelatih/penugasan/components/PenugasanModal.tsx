@@ -50,6 +50,7 @@ const TEXT_FIELDS = [
   'jam_kursus',
   'tanggal_mulai',
   'catatan_pendaftaran',
+  'ongkos_pelatih'
 ] as const;
 
 const EMPTY: PelatihPenugasanInput = {
@@ -70,6 +71,7 @@ const EMPTY: PelatihPenugasanInput = {
   tanggal_mulai: '',
   total_pertemuan: 4,
   catatan_pendaftaran: '',
+  ongkos_pelatih: 0,
   status_penugasan: 'Aktif',
 };
 
@@ -146,6 +148,7 @@ export default function PenugasanModal({
       tanggal_mulai: toDateInput(booking.start_date),
       total_pertemuan: totalPertemuan,
       catatan_pendaftaran: booking.notes ?? '',
+      ongkos_pelatih:  form.ongkos_pelatih ?? 0,
       status_penugasan: 'Aktif',
     }));
   };
@@ -188,8 +191,9 @@ export default function PenugasanModal({
       'hari_kursus',
       'jam_kursus',
       'tanggal_mulai',
+      'ongkos_pelatih',
     ] as const;
-    if (!form.pelatih_id || requiredTextFields.some((field) => !form[field].trim())) {
+    if (!form.pelatih_id || requiredTextFields.some((field) => !String(form[field] ?? '').trim())) {
       Swal.fire({
         icon: 'warning',
         title: 'Lengkapi data wajib',
@@ -217,6 +221,7 @@ export default function PenugasanModal({
       total_pertemuan: form.total_pertemuan,
       catatan_pendaftaran: form.catatan_pendaftaran?.trim() || undefined,
       status_penugasan: form.status_penugasan,
+      ongkos_pelatih: form.ongkos_pelatih,
     };
 
     setSaving(true);
@@ -375,6 +380,16 @@ export default function PenugasanModal({
             <p className="mt-1 text-[11px] text-slate-500">
               Terisi dari package_id transaksi. Silakan sesuaikan jumlah pertemuan jika diperlukan.
             </p>
+          </Field>
+
+           <Field label="Ongkos Pelatih (Wajib diisi)" >
+            <input type="number" min={0} name="ongkos_pelatih" value={form.ongkos_pelatih ?? ''} onChange={set} placeholder="Ongkos pelatih" className={inputCls} />
+            {form.ongkos_pelatih === 0 && (
+                 <p className="mt-1 text-[11px] text-red-500">
+              Silakan isi ongkos pelatih sesuai kesepakatan. Jika tidak diisi, akan dianggap 0.
+            </p>
+            )}
+           
           </Field>
 
           <Field label="Status Penugasan">

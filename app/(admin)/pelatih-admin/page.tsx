@@ -10,12 +10,13 @@ import { useAdminGaji } from '../hook/useAdminGaji';
 import PenugasanModal from '../pelatih/penugasan/components/PenugasanModal';
 import PenugasanTable from '../pelatih/penugasan/components/PenugasanTable';
 import GajiPelatihTable from './components/GajiPelatihTable';
+import HonorPelatihPanel from './components/HonorPelatihPanel';
 import { deletePenugasan, konfirmasiGajiTerkirim } from '@/app/services/pelatih.service';
 import { Pelatih, PelatihPenugasanSiswa, PelatihSlipGaji } from '@/app/pelatih/daftar/types/pelatih.types';
 import StatusAkunPelatihTable from './components/StatusAkunPelatihTable';
 import { updateStatusPelatih } from '@/app/services/pelatih.service';
 
-type Tab = 'penugasan' | 'gaji' | 'akun';
+type Tab = 'penugasan' | 'gaji' | 'honor' | 'akun';
 type StatusAkun = NonNullable<Pelatih['status_akun']>;
 
 export default function PelatihAdminPage() {
@@ -58,6 +59,27 @@ export default function PelatihAdminPage() {
     );
   }, [penugasanState.pelatihList, search]);
 
+  const canConfirmSlip = (item: PelatihSlipGaji) => {
+    const activeAssignments = penugasanState.penugasan.filter(
+      (penugasan) => penugasan.pelatih_id === item.pelatih_id && penugasan.status_penugasan !== 'Dibatalkan',
+    );
+    const sesiHadirByPenugasan = new Map<number, Set<number | string>>();
+    gajiState.absensiList
+      .filter((absensi) => absensi.pelatih_id === item.pelatih_id && absensi.status_kehadiran === 'Hadir')
+      .forEach((absensi) => {
+        const identity = absensi.pertemuan_ke ?? absensi.id ?? absensi.kode_sesi;
+        const sesiHadir = sesiHadirByPenugasan.get(absensi.penugasan_id) ?? new Set<number | string>();
+        sesiHadir.add(identity);
+        sesiHadirByPenugasan.set(absensi.penugasan_id, sesiHadir);
+      });
+
+    return activeAssignments.length > 0 && activeAssignments.every((penugasan) => {
+      const totalPertemuan = penugasan.total_pertemuan ?? 0;
+      const totalHadir = sesiHadirByPenugasan.get(penugasan.id ?? -1)?.size ?? 0;
+      return totalPertemuan > 0 && totalHadir >= totalPertemuan;
+    });
+  };
+
   const openAdd = () => {
     setSelectedPenugasan(null);
     setModalOpen(true);
@@ -91,6 +113,15 @@ export default function PelatihAdminPage() {
   };
 
   const handleKonfirmasiGaji = async (item: PelatihSlipGaji) => {
+    if (!canConfirmSlip(item)) {
+      await Swal.fire({
+        icon: 'warning',
+        title: 'Sesi pelatih belum selesai',
+        text: 'Slip gaji hanya dapat dikonfirmasi setelah semua sesi pada penugasan pelatih selesai.',
+      });
+      return;
+    }
+
     const result = await Swal.fire({
       title: 'Konfirmasi gaji terkirim?',
       text: `${item.kode_slip} untuk pelatih akan ditandai sudah ditransfer.`,
@@ -146,62 +177,77 @@ export default function PelatihAdminPage() {
     }
   };
 
-  const loading = tab === 'gaji' ? gajiState.loading : penugasanState.loading;
-  const error = tab === 'gaji' ? gajiState.error : penugasanState.error;
+  const loading = tab === 'gaji'
+    ? gajiState.loading || penugasanState.loading
+    : penugasanState.loading;
+  const error = tab === 'gaji'
+    ? gajiState.error ?? penugasanState.error
+    : penugasanState.error;
 
   return (
-    <AdminShell title="Pelatih" subtitle="Kelola status akun, penugasan, dan pencairan gaji pelatih">
+    <AdminShell title="Pelatih" subtitle="Kelola status akun, penugasan, honor, dan pencairan gaji pelatih">
       <div className="space-y-3">
         <div className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-2 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex rounded-lg bg-slate-100 p-1">
+          <div className="flex max-w-full overflow-x-auto rounded-lg bg-slate-100 p-1">
             <button
               type="button"
               onClick={() => { setTab('penugasan'); setSearch(''); }}
-              className={`rounded-md px-4 py-2 text-xs font-semibold transition-colors ${tab === 'penugasan' ? 'bg-white text-marine-800 shadow-sm' : 'text-slate-500 hover:text-slate-700'}`}
+              className={`whitespace-nowrap rounded-md px-4 py-2 text-xs font-semibold transition-colors ${tab === 'penugasan' ? 'bg-white text-marine-800 shadow-sm' : 'text-slate-500 hover:text-slate-700'}`}
             >
               Penugasan Pelatih
             </button>
             <button
               type="button"
               onClick={() => { setTab('gaji'); setSearch(''); }}
-              className={`rounded-md px-4 py-2 text-xs font-semibold transition-colors ${tab === 'gaji' ? 'bg-white text-marine-800 shadow-sm' : 'text-slate-500 hover:text-slate-700'}`}
+              className={`whitespace-nowrap rounded-md px-4 py-2 text-xs font-semibold transition-colors ${tab === 'gaji' ? 'bg-white text-marine-800 shadow-sm' : 'text-slate-500 hover:text-slate-700'}`}
             >
               Gaji Pelatih
             </button>
             <button
               type="button"
+              onClick={() => { setTab('honor'); setSearch(''); }}
+              className={`whitespace-nowrap rounded-md px-4 py-2 text-xs font-semibold transition-colors ${tab === 'honor' ? 'bg-white text-marine-800 shadow-sm' : 'text-slate-500 hover:text-slate-700'}`}
+            >
+              Honor Pelatih
+            </button>
+            <button
+              type="button"
               onClick={() => { setTab('akun'); setSearch(''); }}
-              className={`rounded-md px-4 py-2 text-xs font-semibold transition-colors ${tab === 'akun' ? 'bg-white text-marine-800 shadow-sm' : 'text-slate-500 hover:text-slate-700'}`}
+              className={`whitespace-nowrap rounded-md px-4 py-2 text-xs font-semibold transition-colors ${tab === 'akun' ? 'bg-white text-marine-800 shadow-sm' : 'text-slate-500 hover:text-slate-700'}`}
             >
               Status Akun
             </button>
           </div>
 
-          <div className="flex gap-2">
-            <div className="relative flex-1 sm:w-72">
-              <Search className="absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-marine-300" />
-              <input
-                value={search}
-                onChange={(event) => setSearch(event.target.value)}
-                placeholder={tab === 'penugasan' ? 'Cari pelatih atau siswa...' : tab === 'gaji' ? 'Cari pelatih atau slip gaji...' : 'Cari nama, email, atau status...'}
-                className="w-full rounded-lg border border-slate-200 bg-slate-50 py-2 pl-8 pr-3 text-xs text-marine-900 outline-none focus:border-marine-400 focus:bg-white"
-              />
+          {tab !== 'honor' && (
+            <div className="flex gap-2">
+              <div className="relative flex-1 sm:w-72">
+                <Search className="absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-marine-300" />
+                <input
+                  value={search}
+                  onChange={(event) => setSearch(event.target.value)}
+                  placeholder={tab === 'penugasan' ? 'Cari pelatih atau siswa...' : tab === 'gaji' ? 'Cari pelatih atau slip gaji...' : 'Cari nama, email, atau status...'}
+                  className="w-full rounded-lg border border-slate-200 bg-slate-50 py-2 pl-8 pr-3 text-xs text-marine-900 outline-none focus:border-marine-400 focus:bg-white"
+                />
+              </div>
+              {tab === 'penugasan' && (
+                <button type="button" onClick={openAdd}
+                  className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg bg-marine-600 px-3 py-2 text-xs font-semibold text-white hover:bg-marine-700">
+                  <Plus size={14} />
+                  Tambah Penugasan
+                </button>
+              )}
             </div>
-            {tab === 'penugasan' && (
-              <button type="button" onClick={openAdd}
-                className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg bg-marine-600 px-3 py-2 text-xs font-semibold text-white hover:bg-marine-700">
-                <Plus size={14} />
-                Tambah Penugasan
-              </button>
-            )}
-          </div>
+          )}
         </div>
 
-        {error && (
+        {tab !== 'honor' && error && (
           <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-xs text-red-700">{error}</div>
         )}
 
-        {loading ? (
+        {tab === 'honor' ? (
+          <HonorPelatihPanel />
+        ) : loading ? (
           <div className="rounded-xl border border-slate-200 bg-white py-16 text-center text-sm text-marine-300">Memuat data...</div>
         ) : tab === 'penugasan' ? (
           <PenugasanTable
@@ -214,6 +260,8 @@ export default function PelatihAdminPage() {
           <GajiPelatihTable
             data={filteredGaji}
             pelatihList={gajiState.pelatihList}
+            penugasanList={penugasanState.penugasan}
+            canConfirmSlip={canConfirmSlip}
             onKonfirmasi={handleKonfirmasiGaji}
           />
         ) : (

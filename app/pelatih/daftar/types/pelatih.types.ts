@@ -54,9 +54,16 @@ export interface PelatihPenugasanSiswa {
   total_pertemuan?: number;
   catatan_pendaftaran?: string;
   status_penugasan?: 'Aktif' | 'Selesai' | 'Dijeda' | 'Dibatalkan';
+  ongkos_pelatih: number;
   dibuat_pada?: string;
   diperbarui_pada?: string;
 }
+
+export type HonorPelatih = {
+  id: number;
+  besaran_honor: number;
+  dibuat_pada?: string;
+};
 
 export type PelatihPenugasanInput = Omit<
   PelatihPenugasanSiswa,

@@ -1,8 +1,30 @@
 import { fetchAPI } from "../libs/api";
-import { Pelatih, PelatihSertifikasi, PelatihPenugasanSiswa, PelatihAbsensiLes, PelatihSlipGaji } from "../pelatih/daftar/types/pelatih.types";
+import { Pelatih, PelatihSertifikasi, PelatihPenugasanSiswa, PelatihAbsensiLes, PelatihSlipGaji, HonorPelatih } from "../pelatih/daftar/types/pelatih.types";
 
 const BASE = "/pelatih";
 const authHeaders = {};
+
+type HonorMutationResponse = {
+  success: boolean;
+  message: string;
+};
+
+export const createHonorPelatih = async (besaran_honor: number): Promise<HonorMutationResponse> =>
+  await fetchAPI<HonorMutationResponse>(`${BASE}/honor`, {
+    method: "POST",
+    headers: { ...authHeaders, "Content-Type": "application/json" },
+    body: JSON.stringify({ besaran_honor }),
+  });
+
+export const updateHonorPelatih = async (id: number, besaran_honor: number): Promise<HonorMutationResponse> =>
+  await fetchAPI<HonorMutationResponse>(`${BASE}/honor/${id}`, {
+    method: "PUT",
+    headers: { ...authHeaders, "Content-Type": "application/json" },
+    body: JSON.stringify({ besaran_honor }),
+  });
+
+export const getHonorPelatih = async (): Promise<HonorPelatih[]> =>
+  await fetchAPI<HonorPelatih[]>(`${BASE}/honor`);
 
 // ─── Pelatih ──────────────────────────────────────────────────────────────────
 export const getAllPelatih = async (): Promise<Pelatih[]> =>
@@ -161,3 +183,155 @@ export const updateNominalSlipGaji = async (id: string | number, data: Partial<P
     headers: { ...authHeaders, "Content-Type": "application/json" },
     body: JSON.stringify(data),
   });
+
+export const catatAbsensiDanHitungGaji = async (
+  data: Partial<PelatihAbsensiLes>,
+  penugasan: PelatihPenugasanSiswa,
+): Promise<PelatihAbsensiLes> => {
+  if (!penugasan.id) throw new Error("ID penugasan tidak ditemukan.");
+  if (!data.pelatih_id || data.pelatih_id !== penugasan.pelatih_id) {
+    throw new Error("Data pelatih tidak sesuai dengan penugasan.");
+  }
+
+  const [absensiPenugasan, daftarHonor] = await Promise.all([
+    getAbsensiByPenugasanId(penugasan.id),
+    getHonorPelatih(),
+  ]);
+  if (!daftarHonor[0]) {
+    throw new Error("Nominal honor global belum ditetapkan. Minta admin mengatur honor pelatih terlebih dahulu.");
+  }
+  const sesiHadirSebelumnya = new Set(
+    absensiPenugasan
+      .filter((item) => item.status_kehadiran === "Hadir")
+      .map((item) => item.pertemuan_ke ?? item.id ?? item.kode_sesi),
+  );
+  const hadirSebelumnya = sesiHadirSebelumnya.size;
+  const totalPertemuan = penugasan.total_pertemuan ?? 0;
+  if (data.status_kehadiran === "Hadir" && totalPertemuan > 0 && hadirSebelumnya >= totalPertemuan) {
+    throw new Error("Jumlah pertemuan untuk penugasan ini sudah selesai.");
+  }
+
+  const honorGlobal = Number(daftarHonor[0]?.besaran_honor ?? 0);
+  const ongkosPelatih = Number(penugasan.ongkos_pelatih ?? 0);
+  if (!Number.isFinite(honorGlobal) || honorGlobal < 0 || !Number.isFinite(ongkosPelatih) || ongkosPelatih < 0) {
+    throw new Error("Nominal honor atau ongkos pelatih tidak valid.");
+  }
+  const pertemuanKe = hadirSebelumnya + 1;
+  const honorPerSesi = data.status_kehadiran === "Hadir" ? honorGlobal : 0;
+  const ongkosPerSesi = data.status_kehadiran === "Hadir" ? ongkosPelatih : 0;
+  const sesiBerikutnya = absensiPenugasan.find((item) => item.pertemuan_ke === pertemuanKe);
+  const dataAbsensi = {
+    ...data,
+    pertemuan_ke: pertemuanKe,
+    honor_per_sesi: honorPerSesi,
+    tunjangan_transport: ongkosPerSesi,
+  };
+  const absensiBaru = sesiBerikutnya?.id
+    ? await updateKehadiranAbsensi(sesiBerikutnya.id, dataAbsensi)
+    : await createAbsensi(dataAbsensi);
+  const statusBaru = absensiBaru.status_kehadiran ?? data.status_kehadiran;
+  const tanggalSesi = absensiBaru.tanggal_sesi ?? data.tanggal_sesi;
+  if (!tanggalSesi) {
+    throw new Error("Absensi tersimpan, tetapi tanggal sesi tidak tersedia untuk rekap slip gaji.");
+  }
+
+  const periodeBulan = tanggalSesi.slice(0, 7);
+  const [absensiPelatih, daftarSlip, penugasanPelatih] = await Promise.all([
+    getAbsensiByPelatihId(data.pelatih_id),
+    getSlipGajiByPelatihId(data.pelatih_id),
+    getPenugasanByPelatihId(data.pelatih_id),
+  ]);
+  const ongkosByPenugasan = new Map(
+    penugasanPelatih.map((item) => [item.id, Number(item.ongkos_pelatih ?? 0)]),
+  );
+  const absensiPeriode = absensiPelatih.filter(
+    (item) => item.tanggal_sesi?.slice(0, 7) === periodeBulan && item.status_kehadiran === "Hadir",
+  );
+  if (statusBaru === "Hadir") {
+    const savedAbsensiIndex = absensiPeriode.findIndex(
+      (item) =>
+        item.id === absensiBaru.id ||
+        item.kode_sesi === absensiBaru.kode_sesi ||
+        (item.penugasan_id === penugasan.id && item.pertemuan_ke === pertemuanKe),
+    );
+    if (savedAbsensiIndex === -1) {
+      absensiPeriode.push({
+        ...absensiBaru,
+        status_kehadiran: "Hadir",
+        honor_per_sesi: honorPerSesi,
+        tunjangan_transport: ongkosPerSesi,
+      });
+    } else {
+      absensiPeriode[savedAbsensiIndex] = {
+        ...absensiPeriode[savedAbsensiIndex],
+        honor_per_sesi: honorPerSesi,
+        tunjangan_transport: ongkosPerSesi,
+      };
+    }
+  }
+
+  const sesiUnikPeriode = new Map<string, PelatihAbsensiLes>();
+  absensiPeriode.forEach((item) => {
+    const identity = item.pertemuan_ke ?? item.id ?? item.kode_sesi;
+    sesiUnikPeriode.set(`${item.penugasan_id}:${identity}`, item);
+  });
+
+  const absensiDinormalisasi = await Promise.all(
+    Array.from(sesiUnikPeriode.values()).map(async (item) => {
+      const ongkosItem = ongkosByPenugasan.get(item.penugasan_id) ?? 0;
+      const honorItem = honorGlobal;
+      if (
+        item.id &&
+        (Number(item.honor_per_sesi ?? 0) !== honorItem ||
+          Number(item.tunjangan_transport ?? 0) !== ongkosItem)
+      ) {
+        await updateKehadiranAbsensi(item.id, {
+          honor_per_sesi: honorItem,
+          tunjangan_transport: ongkosItem,
+        });
+      }
+      return { ...item, honor_per_sesi: honorItem, tunjangan_transport: ongkosItem };
+    }),
+  );
+  const totalSesi = absensiDinormalisasi.length;
+  const pendapatanSesi = absensiDinormalisasi.reduce((sum, item) => sum + Number(item.honor_per_sesi ?? 0), 0);
+  const totalTransport = absensiDinormalisasi.reduce((sum, item) => sum + Number(item.tunjangan_transport ?? 0), 0);
+  const slipPeriode = daftarSlip.find((item) => item.periode_bulan === periodeBulan);
+  const nominalSlip = {
+    total_sesi: totalSesi,
+    pendapatan_sesi: pendapatanSesi,
+    total_transport: totalTransport,
+    total_diterima: pendapatanSesi + totalTransport,
+  };
+  const slip = slipPeriode?.id
+    ? await updateNominalSlipGaji(slipPeriode.id, nominalSlip)
+    : await createSlipGaji({
+        ...nominalSlip,
+        kode_slip: `SLP-${data.pelatih_id}-${periodeBulan.replace("-", "")}`,
+        pelatih_id: data.pelatih_id,
+        periode_bulan: periodeBulan,
+        label_periode: new Intl.DateTimeFormat("id-ID", {
+          month: "long",
+          year: "numeric",
+          timeZone: "Asia/Jakarta",
+        }).format(new Date(`${periodeBulan}-01T00:00:00+07:00`)),
+        jumlah_bonus: 0,
+        status_pencairan: "Menunggu Pencairan",
+      });
+
+  if (absensiBaru.id && slip.id) {
+    await updateKehadiranAbsensi(absensiBaru.id, { slip_gaji_id: slip.id });
+  }
+
+  const jumlahHadirBaru = hadirSebelumnya + (statusBaru === "Hadir" ? 1 : 0);
+  if (totalPertemuan > 0 && jumlahHadirBaru >= totalPertemuan && penugasan.status_penugasan !== "Selesai") {
+    await updateStatusPenugasan(penugasan.id, { status_penugasan: "Selesai" });
+  }
+
+  return {
+    ...absensiBaru,
+    honor_per_sesi: honorPerSesi,
+    tunjangan_transport: ongkosPerSesi,
+    slip_gaji_id: slip.id,
+  };
+};

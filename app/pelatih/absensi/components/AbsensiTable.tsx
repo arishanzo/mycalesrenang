@@ -88,7 +88,10 @@ export function AbsensiTable({ penugasan, absensiList, onAbsensi }: AbsensiTable
     const absensiPenugasan = p.id ? getAbsensiForPenugasan(p.id) : [];
     const lastAbsensi = absensiPenugasan[0];
     const totalHadir = p.id ? getTotalHadir(p.id) : 0;
-    const statusStyle = STATUS_PENUGASAN_STYLE[p.status_penugasan ?? 'Aktif'] ?? STATUS_PENUGASAN_STYLE.Aktif;
+    const totalPertemuan = p.total_pertemuan ?? 0;
+    const lesSelesai = p.status_penugasan === 'Selesai' || (totalPertemuan > 0 && totalHadir >= totalPertemuan);
+    const statusPenugasan = lesSelesai ? 'Selesai' : p.status_penugasan ?? 'Aktif';
+    const statusStyle = STATUS_PENUGASAN_STYLE[statusPenugasan] ?? STATUS_PENUGASAN_STYLE.Aktif;
     const canLihatCatatan = hasAnyCatatan(absensiPenugasan);
 
     return (
@@ -100,9 +103,12 @@ export function AbsensiTable({ penugasan, absensiList, onAbsensi }: AbsensiTable
             <p className="text-[11px] font-mono text-slate-400 mt-0.5">{p.kode_booking}</p>
           </div>
           <span className={`shrink-0 inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-medium ring-1 ${statusStyle}`}>
-            {p.status_penugasan ?? 'Aktif'}
+            {statusPenugasan}
           </span>
         </div>
+        <p className={`text-[11px] font-medium ${lesSelesai ? 'text-emerald-700' : 'text-slate-500'}`}>
+          {lesSelesai ? 'Les selesai' : `Progres les: ${totalHadir}/${totalPertemuan || '-'} pertemuan`}
+        </p>
 
         <div className="flex flex-col gap-1.5 text-xs text-slate-600">
           <div className="flex items-center gap-1.5">
@@ -115,7 +121,7 @@ export function AbsensiTable({ penugasan, absensiList, onAbsensi }: AbsensiTable
           </div>
           <div className="flex items-center gap-1.5">
             <Clock className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-            <span>Mulai {formatDate(p.tanggal_mulai)}{p.tanggal_selesai ? ` · Selesai ${formatDate(p.tanggal_selesai)}` : ''}</span>
+            <span>Mulai {formatDate(p.tanggal_mulai)}{p.tanggal_mulai ? ` · Tgl ${formatDate(p.tanggal_mulai)}` : ''}</span>
           </div>
         </div>
 
@@ -146,7 +152,7 @@ export function AbsensiTable({ penugasan, absensiList, onAbsensi }: AbsensiTable
           <button
             type="button"
             onClick={() => onAbsensi(p)}
-            disabled={p.status_penugasan === 'Selesai' || p.status_penugasan === 'Dibatalkan'}
+            disabled={lesSelesai || p.status_penugasan === 'Dibatalkan'}
             className="flex-1 inline-flex items-center justify-center gap-1.5 h-9 rounded-xl bg-[#072640] hover:bg-[#0e3a60] text-white text-xs font-medium transition-colors cursor-pointer disabled:opacity-40 disabled:pointer-events-none"
           >
             <FileText className="w-3.5 h-3.5" />
@@ -161,7 +167,10 @@ export function AbsensiTable({ penugasan, absensiList, onAbsensi }: AbsensiTable
     const absensiPenugasan = p.id ? getAbsensiForPenugasan(p.id) : [];
     const lastAbsensi = absensiPenugasan[0];
     const totalHadir = p.id ? getTotalHadir(p.id) : 0;
-    const statusStyle = STATUS_PENUGASAN_STYLE[p.status_penugasan ?? 'Aktif'] ?? STATUS_PENUGASAN_STYLE.Aktif;
+    const totalPertemuan = p.total_pertemuan ?? 0;
+    const lesSelesai = p.status_penugasan === 'Selesai' || (totalPertemuan > 0 && totalHadir >= totalPertemuan);
+    const statusPenugasan = lesSelesai ? 'Selesai' : p.status_penugasan ?? 'Aktif';
+    const statusStyle = STATUS_PENUGASAN_STYLE[statusPenugasan] ?? STATUS_PENUGASAN_STYLE.Aktif;
     const canLihatCatatan = hasAnyCatatan(absensiPenugasan);
 
     return (
@@ -182,17 +191,20 @@ export function AbsensiTable({ penugasan, absensiList, onAbsensi }: AbsensiTable
             <span>{p.nama_lokasi_kolam}</span>
           </div>
           <p className="text-[11px] text-slate-400 mt-1 tabular-nums">
-            {formatDate(p.tanggal_mulai)}{p.tanggal_selesai ? ` — ${formatDate(p.tanggal_selesai)}` : ''}
+            {formatDate(p.tanggal_mulai)}
           </p>
         </td>
 
         <td className="py-4 px-4 align-top">
           <span className={`inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-medium ring-1 ${statusStyle}`}>
-            {p.status_penugasan ?? 'Aktif'}
+            {statusPenugasan}
           </span>
-          <p className="text-[11px] text-slate-400 mt-1 tabular-nums">
-            {p.total_pertemuan ? `${p.total_pertemuan}x pertemuan` : ''}
-          </p>
+        </td>
+
+        <td className="py-4 px-4 align-top">
+          <span className={`text-xs font-medium ${lesSelesai ? 'text-emerald-700' : 'text-slate-600'}`}>
+            {lesSelesai ? 'Les selesai' : `${totalHadir}/${totalPertemuan || '-'} pertemuan`}
+          </span>
         </td>
 
         <td className="py-4 px-4 align-top">
@@ -234,7 +246,7 @@ export function AbsensiTable({ penugasan, absensiList, onAbsensi }: AbsensiTable
             <button
               type="button"
               onClick={() => onAbsensi(p)}
-              disabled={p.status_penugasan === 'Selesai' || p.status_penugasan === 'Dibatalkan'}
+              disabled={lesSelesai || p.status_penugasan === 'Dibatalkan'}
               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#072640] hover:bg-[#0e3a60] text-white text-xs font-medium transition-colors cursor-pointer disabled:opacity-40 disabled:pointer-events-none"
             >
               <FileText className="w-3.5 h-3.5" />
@@ -272,6 +284,7 @@ export function AbsensiTable({ penugasan, absensiList, onAbsensi }: AbsensiTable
                     <th className="py-3 px-5">Siswa & Program</th>
                     <th className="py-3 px-4">Jadwal & Lokasi</th>
                     <th className="py-3 px-4">Status Penugasan</th>
+                    <th className="py-3 px-4">Keterangan Les</th>
                     <th className="py-3 px-4">Absensi Terakhir</th>
                     <th className="py-3 px-5 text-right">Aksi</th>
                   </tr>

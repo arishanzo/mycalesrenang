@@ -31,6 +31,8 @@ export function SlipGajiTable({ slips, onSelectSlip, formatRupiah, labelPeriode 
 
   const statusStyle = (s: PelatihSlipGaji) =>
     SLIP_STATUS_STYLE[s.status_pencairan ?? 'Menunggu Pencairan'] ?? SLIP_STATUS_STYLE['Menunggu Pencairan'];
+  const totalDiterima = (slip: PelatihSlipGaji) =>
+    Number(slip.pendapatan_sesi ?? 0) + Number(slip.total_transport ?? 0);
 
   return (
     <section className="bg-white rounded-xl border border-slate-200/80 overflow-hidden">
@@ -65,8 +67,8 @@ export function SlipGajiTable({ slips, onSelectSlip, formatRupiah, labelPeriode 
                     <p className="text-xs font-semibold text-slate-800 tabular-nums">{slip.total_sesi ?? 0}x</p>
                   </span>
                   <span className="flex-1 text-center rounded-lg bg-slate-50 border border-slate-100 py-2">
-                    <p className="text-[10px] text-slate-400 mb-0.5">Total Diterima</p>
-                    <p className="text-xs font-semibold text-slate-900 tabular-nums">{formatRupiah(slip.total_diterima ?? 0)}</p>
+                    <p className="text-[10px] text-slate-400 mb-0.5">Total Pendapatan</p>
+                    <p className="text-xs font-semibold text-slate-900 tabular-nums">{formatRupiah(totalDiterima(slip))}</p>
                   </span>
                 </div>
                 <div className="flex items-center justify-between gap-2">
@@ -98,8 +100,8 @@ export function SlipGajiTable({ slips, onSelectSlip, formatRupiah, labelPeriode 
                   <th className="py-3 px-5">Periode</th>
                   <th className="py-3 px-4">Total Sesi</th>
                   <th className="py-3 px-4 text-right">Honor</th>
-                  <th className="py-3 px-4 text-right">Transport + Bonus</th>
-                  <th className="py-3 px-4 text-right">Total Diterima</th>
+                  <th className="py-3 px-4 text-right">Ongkos Pelatih</th>
+                  <th className="py-3 px-4 text-right">Total Pendapatan</th>
                   <th className="py-3 px-4">Status</th>
                   <th className="py-3 px-5 text-right">Slip</th>
                 </tr>
@@ -114,10 +116,10 @@ export function SlipGajiTable({ slips, onSelectSlip, formatRupiah, labelPeriode 
                     <td className="py-3.5 px-4 text-slate-600 tabular-nums">{slip.total_sesi ?? 0}x</td>
                     <td className="py-3.5 px-4 text-right text-slate-700 tabular-nums">{formatRupiah(slip.pendapatan_sesi ?? 0)}</td>
                     <td className="py-3.5 px-4 text-right text-slate-700 tabular-nums">
-                      {formatRupiah((slip.total_transport ?? 0) + (slip.jumlah_bonus ?? 0))}
+                      {formatRupiah(slip.total_transport ?? 0)}
                     </td>
                     <td className="py-3.5 px-4 text-right font-semibold text-slate-900 tabular-nums">
-                      {formatRupiah(slip.total_diterima ?? 0)}
+                      {formatRupiah(totalDiterima(slip))}
                     </td>
                     <td className="py-3.5 px-4">
                       <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-medium ring-1 ${statusStyle(slip)}`}>

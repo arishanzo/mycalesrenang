@@ -42,29 +42,40 @@ export default function PelatihPendapatanPage() {
 
   // Slip yang aktif dipilih — cari dari DB, bisa null jika belum ada
   const currentSlip = useMemo<PelatihSlipGaji | null>(
-    () => slipGaji.find((s) => s.periode_bulan === selectedMonth) ?? slipGaji[0] ?? null,
+    () => slipGaji.find((s) => s.periode_bulan === selectedMonth) ?? null,
     [slipGaji, selectedMonth]
   );
 
   // Sesi hadir di periode aktif — langsung dari absensi real
   const sessionsPeriode = useMemo<PelatihAbsensiLes[]>(
-    () => absensi.filter(
-      (a) => a.status_kehadiran === 'Hadir' && a.tanggal_sesi?.startsWith(selectedMonth)
-    ),
+    () => {
+      const sesiUnik = new Map<string, PelatihAbsensiLes>();
+      absensi
+        .filter((a) => a.status_kehadiran === 'Hadir' && a.tanggal_sesi?.startsWith(selectedMonth))
+        .forEach((a) => {
+          const identity = a.pertemuan_ke ?? a.id ?? a.kode_sesi;
+          sesiUnik.set(`${a.penugasan_id}:${identity}`, a);
+        });
+      return Array.from(sesiUnik.values());
+    },
     [absensi, selectedMonth]
   );
 
   // Hitung dari absensi real (bukan dari slip, karena slip mungkin belum ada)
   const totalHonorSesi = useMemo(
-    () => sessionsPeriode.reduce((sum, a) => sum + (a.honor_per_sesi ?? 0), 0),
+    () => sessionsPeriode.reduce((sum, a) => sum + Number(a.honor_per_sesi ?? 0), 0),
     [sessionsPeriode]
   );
   const totalTransport = useMemo(
-    () => sessionsPeriode.reduce((sum, a) => sum + (a.tunjangan_transport ?? 0), 0),
+    () => sessionsPeriode.reduce((sum, a) => sum + Number(a.tunjangan_transport ?? 0), 0),
     [sessionsPeriode]
   );
-  const avgPerSesi = (sessionsPeriode.length > 0 && totalHonorSesi > 0)
-    ? Math.round(totalHonorSesi / sessionsPeriode.length) : 0;
+  const honorPeriode = Number(currentSlip?.pendapatan_sesi ?? totalHonorSesi);
+  const ongkosPeriode = Number(currentSlip?.total_transport ?? totalTransport);
+  const totalDiterima = honorPeriode + ongkosPeriode;
+  const avgPerSesi = sessionsPeriode.length > 0
+    ? Math.round(totalDiterima / sessionsPeriode.length)
+    : 0;
 
   // Daftar bulan unik dari absensi + slip untuk dropdown
   const periodeOptions = useMemo(() => {
@@ -81,7 +92,7 @@ export default function PelatihPendapatanPage() {
   return (
     <PelatihShell
       title="Pendapatan & Gaji Pelatih"
-      subtitle="Rekap honor mengajar les private, tunjangan transport, dan riwayat slip gaji"
+      subtitle="Rekap honor mengajar, ongkos pelatih, dan riwayat slip gaji"
     >
       <div className="space-y-6">
 
@@ -121,15 +132,11 @@ export default function PelatihPendapatanPage() {
             {/* Summary cards — dari slip jika ada, fallback dari kalkulasi absensi */}
             <PendapatanSummary
               periode={labelPeriode(selectedMonth)}
-              totalSesi={currentSlip?.total_sesi ?? sessionsPeriode.length}
-              honorSesi={currentSlip?.pendapatan_sesi ?? totalHonorSesi}
-              transport={currentSlip?.total_transport ?? totalTransport}
-              bonus={currentSlip?.jumlah_bonus ?? 0}
-              totalDiterima={currentSlip?.total_diterima ?? (totalHonorSesi + totalTransport)}
+              totalSesi={sessionsPeriode.length}
+              honorSesi={honorPeriode}
+              transport={ongkosPeriode}
+              totalDiterima={totalDiterima}
               avgPerSesi={avgPerSesi}
-              statusPencairan={currentSlip?.status_pencairan ?? null}
-              infoRekening={currentSlip?.info_rekening_tujuan ?? null}
-              tanggalDibayar={currentSlip?.tanggal_dibayar ?? null}
               formatRupiah={formatRupiah}
             />
 
@@ -156,6 +163,7 @@ export default function PelatihPendapatanPage() {
           slip={selectedSlip}
           pelatihNama={pelatih?.nama_lengkap ?? ''}
           pelatihKode={pelatih?.kode_pelatih ?? ''}
+          rekeningPelatih={pelatih ?? null}
           formatRupiah={formatRupiah}
           labelPeriode={labelPeriode}
           onClose={() => setSelectedSlip(null)}

@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { CalendarDays, Loader2, X } from 'lucide-react';
 import { PelatihAbsensiLes, PelatihPenugasanSiswa } from '../../daftar/types/pelatih.types';
-import { createAbsensi } from '@/app/services/pelatih.service';
+import { catatAbsensiDanHitungGaji } from '@/app/services/pelatih.service';
 import { SKILL_TOPICS } from '../../data/mockPelatih';
 
 const ATTENDANCE_OPTIONS = ['Hadir', 'Reschedule', 'Tidak Hadir'] as const;
@@ -74,7 +74,7 @@ interface AbsensiDrawerProps {
   pelatihId: number;
   absensiList: PelatihAbsensiLes[];
   onClose: () => void;
-  onSaved: () => void;
+  onSaved: () => Promise<void>;
 }
 
 export function AbsensiDrawer({ penugasan, pelatihId, absensiList, onClose, onSaved }: AbsensiDrawerProps) {
@@ -107,7 +107,7 @@ export function AbsensiDrawer({ penugasan, pelatihId, absensiList, onClose, onSa
     setLoading(true);
     setError('');
     try {
-      await createAbsensi({
+      await catatAbsensiDanHitungGaji({
         pelatih_id: pelatihId,
         penugasan_id: penugasan.id!,
         kode_sesi: `SES-${penugasan.kode_booking}-${tanggal}-${Date.now()}`,
@@ -119,8 +119,8 @@ export function AbsensiDrawer({ penugasan, pelatihId, absensiList, onClose, onSa
         catatan_pelatih: catatanPelatih.trim(),
         alasan_reschedule: status === 'Reschedule' ? alasanReschedule.trim() : undefined,
         waktu_presensi: status === 'Hadir' ? new Date().toISOString() : undefined,
-      });
-      onSaved();
+      }, penugasan);
+      await onSaved();
       onClose();
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'Gagal menyimpan absensi.');
@@ -252,13 +252,13 @@ export function AbsensiDrawer({ penugasan, pelatihId, absensiList, onClose, onSa
           {/* Fokus materi */}
           <div>
             <label className="block text-xs font-semibold text-slate-700 mb-1.5">Fokus Materi Latihan</label>
-            <select
+            <input
+              type="text"
               value={fokusMateri}
               onChange={(e) => setFokusMateri(e.target.value)}
+              placeholder="Contoh: latihan pernapasan dan koordinasi tangan"
               className="w-full h-10 px-3 rounded-lg border border-slate-200 bg-white text-sm text-slate-900 focus:outline-none focus:border-[#072640] focus:ring-4 focus:ring-[#072640]/5"
-            >
-              {SKILL_TOPICS.map((t) => <option key={t} value={t}>{t}</option>)}
-            </select>
+            />
           </div>
 
           {/* Alasan reschedule */}

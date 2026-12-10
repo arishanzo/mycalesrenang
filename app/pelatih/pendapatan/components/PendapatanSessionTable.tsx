@@ -46,7 +46,9 @@ export function PendapatanSessionTable({ periode, sessions, formatRupiah }: Pend
           {/* MOBILE */}
           <div className="md:hidden divide-y divide-slate-100">
             {paginatedMobile.map((a) => {
-              const subtotal = (a.honor_per_sesi ?? 0) + (a.tunjangan_transport ?? 0);
+              const honor = Number(a.honor_per_sesi ?? 0);
+              const ongkos = Number(a.tunjangan_transport ?? 0);
+              const subtotal = honor + ongkos;
               return (
                 <div key={a.id ?? a.kode_sesi} className="p-4 flex flex-col gap-3">
                   <div className="flex items-start justify-between gap-2">
@@ -65,13 +67,13 @@ export function PendapatanSessionTable({ periode, sessions, formatRupiah }: Pend
                   <div className="flex items-center gap-2 pt-1">
                     <span className="flex-1 text-center rounded-lg bg-slate-50 border border-slate-100 py-2">
                       <p className="text-[10px] text-slate-400 mb-0.5">Honor Sesi</p>
-                      <p className="text-xs font-semibold text-slate-800 tabular-nums">{formatRupiah(a.honor_per_sesi ?? 0)}</p>
+                      <p className="text-xs font-semibold text-slate-800 tabular-nums">{formatRupiah(honor)}</p>
                     </span>
                     <span className="text-slate-300">+</span>
                     <span className="flex-1 text-center rounded-lg bg-slate-50 border border-slate-100 py-2">
-                      <p className="text-[10px] text-slate-400 mb-0.5">Transport</p>
+                      <p className="text-[10px] text-slate-400 mb-0.5">Ongkos Pelatih</p>
                       <p className="text-xs font-semibold text-slate-800 tabular-nums">
-                        {(a.tunjangan_transport ?? 0) > 0 ? formatRupiah(a.tunjangan_transport!) : '—'}
+                        {ongkos > 0 ? formatRupiah(ongkos) : '—'}
                       </p>
                     </span>
                   </div>
@@ -92,7 +94,7 @@ export function PendapatanSessionTable({ periode, sessions, formatRupiah }: Pend
                   <th className="py-3 px-4">Hari</th>
                   <th className="py-3 px-4">Fokus Materi</th>
                   <th className="py-3 px-4 text-right">Honor Sesi</th>
-                  <th className="py-3 px-4 text-right">Transport</th>
+                  <th className="py-3 px-4 text-right">Ongkos Pelatih</th>
                   <th className="py-3 px-5 text-right">Subtotal</th>
                 </tr>
               </thead>
@@ -105,13 +107,13 @@ export function PendapatanSessionTable({ periode, sessions, formatRupiah }: Pend
                     <td className="py-3.5 px-4 text-slate-600">{a.hari_sesi}</td>
                     <td className="py-3.5 px-4 text-slate-600">{a.fokus_materi ?? '-'}</td>
                     <td className="py-3.5 px-4 text-right text-slate-700 tabular-nums">
-                      {formatRupiah(a.honor_per_sesi ?? 0)}
+                      {formatRupiah(Number(a.honor_per_sesi ?? 0))}
                     </td>
                     <td className="py-3.5 px-4 text-right text-slate-500 tabular-nums">
-                      {(a.tunjangan_transport ?? 0) > 0 ? formatRupiah(a.tunjangan_transport!) : '—'}
+                      {Number(a.tunjangan_transport ?? 0) > 0 ? formatRupiah(Number(a.tunjangan_transport ?? 0)) : '—'}
                     </td>
                     <td className="py-3.5 px-5 text-right font-semibold text-slate-900 tabular-nums">
-                      {formatRupiah((a.honor_per_sesi ?? 0) + (a.tunjangan_transport ?? 0))}
+                      {formatRupiah(Number(a.honor_per_sesi ?? 0) + Number(a.tunjangan_transport ?? 0))}
                     </td>
                   </tr>
                 ))}

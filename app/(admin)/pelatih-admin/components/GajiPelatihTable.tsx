@@ -1,11 +1,13 @@
 'use client';
 
 import { CheckCircle2, Clock3 } from 'lucide-react';
-import { Pelatih, PelatihSlipGaji } from '@/app/pelatih/daftar/types/pelatih.types';
+import { Pelatih, PelatihPenugasanSiswa, PelatihSlipGaji } from '@/app/pelatih/daftar/types/pelatih.types';
 
 type Props = {
   data: PelatihSlipGaji[];
   pelatihList: Pelatih[];
+  penugasanList: PelatihPenugasanSiswa[];
+  canConfirmSlip: (item: PelatihSlipGaji) => boolean;
   onKonfirmasi: (item: PelatihSlipGaji) => void;
 };
 
@@ -22,9 +24,8 @@ const formatTanggal = (value?: string) => {
   return Number.isNaN(date.getTime()) ? value : date.toLocaleString('id-ID');
 };
 
-export default function GajiPelatihTable({ data, pelatihList, onKonfirmasi }: Props) {
-  const getPelatihName = (id: number) =>
-    pelatihList.find((pelatih) => pelatih.id === id)?.nama_lengkap ?? `Pelatih ID ${id}`;
+export default function GajiPelatihTable({ data, pelatihList, penugasanList, canConfirmSlip, onKonfirmasi }: Props) {
+  const getPelatih = (id: number) => pelatihList.find((pelatih) => pelatih.id === id);
 
   return (
     <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
@@ -47,15 +48,27 @@ export default function GajiPelatihTable({ data, pelatihList, onKonfirmasi }: Pr
           <tbody className="divide-y divide-slate-50">
             {data.map((item, index) => {
               const sudahDitransfer = item.status_pencairan === 'Sudah Ditransfer';
+              const pelatih = getPelatih(item.pelatih_id);
+              const sesiSelesai = canConfirmSlip(item);
+              const tugasPelatih = penugasanList.filter(
+                (penugasan) => penugasan.pelatih_id === item.pelatih_id && penugasan.status_penugasan !== 'Dibatalkan',
+              );
+              const tugasSelesai = tugasPelatih.filter((penugasan) => penugasan.status_penugasan === 'Selesai').length;
               return (
                 <tr key={item.id} className="transition-colors hover:bg-marine-50/40">
                   <td className="px-3 py-3 text-marine-400">{index + 1}</td>
                   <td className="whitespace-nowrap px-3 py-3 font-mono font-semibold text-marine-900">{item.kode_slip}</td>
-                  <td className="whitespace-nowrap px-3 py-3 font-semibold text-marine-800">{getPelatihName(item.pelatih_id)}</td>
+                  <td className="whitespace-nowrap px-3 py-3 font-semibold text-marine-800">{pelatih?.nama_lengkap ?? `Pelatih ID ${item.pelatih_id}`}</td>
                   <td className="whitespace-nowrap px-3 py-3 text-marine-600">{item.label_periode}</td>
                   <td className="px-3 py-3 text-marine-600">{item.total_sesi ?? 0} sesi</td>
                   <td className="whitespace-nowrap px-3 py-3 font-bold text-marine-900">{formatRupiah(item.total_diterima ?? 0)}</td>
-                  <td className="whitespace-nowrap px-3 py-3 text-marine-600">{item.info_rekening_tujuan ?? '-'}</td>
+                  <td className="min-w-52 px-3 py-3 text-marine-600">
+                    <div className="space-y-0.5">
+                      <p className="font-medium">{pelatih?.nama_bank || 'Bank belum diisi'}</p>
+                      <p className="font-mono">{pelatih?.nomor_rekening || 'Nomor rekening belum diisi'}</p>
+                      <p className="text-[10px] text-slate-400">Atas nama {pelatih?.nama_pemilik_rekening || '-'}</p>
+                    </div>
+                  </td>
                   <td className="px-3 py-3">
                     <div className="flex flex-col gap-1">
                       <span className={`inline-flex w-fit items-center gap-1 rounded-full border px-2 py-1 text-[10px] font-semibold ${
@@ -75,13 +88,24 @@ export default function GajiPelatihTable({ data, pelatihList, onKonfirmasi }: Pr
                     {sudahDitransfer ? (
                       <span className="text-[11px] font-medium text-slate-400">Sudah dikirim</span>
                     ) : (
-                      <button
-                        type="button"
-                        onClick={() => onKonfirmasi(item)}
-                        className="inline-flex items-center gap-1 rounded-lg bg-marine-600 px-3 py-1.5 text-[11px] font-semibold text-white transition-colors hover:bg-marine-700"
-                      >
-                        Konfirmasi Terkirim
-                      </button>
+                      <div className="space-y-1">
+                        <button
+                          type="button"
+                          onClick={() => onKonfirmasi(item)}
+                          disabled={!sesiSelesai}
+                          title={sesiSelesai ? undefined : 'Konfirmasi tersedia setelah semua sesi penugasan selesai.'}
+                          className="inline-flex items-center gap-1 rounded-lg bg-marine-600 px-3 py-1.5 text-[11px] font-semibold text-white transition-colors hover:bg-marine-700 disabled:cursor-not-allowed disabled:opacity-40"
+                        >
+                          Konfirmasi Terkirim
+                        </button>
+                        {!sesiSelesai && (
+                          <p className="text-[10px] text-amber-700">
+                            {tugasPelatih.length === 0
+                              ? 'Belum ada data penugasan.'
+                              : `${tugasSelesai}/${tugasPelatih.length} penugasan selesai.`}
+                          </p>
+                        )}
+                      </div>
                     )}
                   </td>
                 </tr>

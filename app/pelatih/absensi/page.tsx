@@ -11,7 +11,7 @@ import { AbsensiStats } from './components/AbsensiStats';
 import { AbsensiFilters } from './components/AbsensiFilters';
 import { AbsensiTable } from './components/AbsensiTable';
 import { AbsensiDrawer } from './components/AbsensiDrawer';
-import { getAbsensiByPelatihId } from '@/app/services/pelatih.service';
+import { getAbsensiByPelatihId, getPenugasanByPelatihId } from '@/app/services/pelatih.service';
 import { PelatihAbsensiLes } from '../daftar/types/pelatih.types';
 
 const TODAY = (() => {
@@ -59,11 +59,14 @@ const ACCOUNT_BANNER = {
 
 export default function PelatihAbsensiPage() {
   const { pelatih, session } = usePelatihSession();
-  const { penugasan, loading: loadingPenugasan } = usePelatihPenugasan(pelatih?.id);
+  const { penugasan: penugasanInit, loading: loadingPenugasan } = usePelatihPenugasan(pelatih?.id);
   const { absensi: absensiInit, loading: loadingAbsensi } = usePelatihAbsensi(pelatih?.id);
 
-  // absensi bisa di-refresh setelah simpan tanpa reload halaman
+  // Data absensi dan penugasan di-refresh setelah simpan tanpa reload halaman.
   const [absensiOverride, setAbsensiOverride] = useState<PelatihAbsensiLes[] | null>(null);
+  const [penugasanOverride, setPenugasanOverride] = useState<PelatihPenugasanSiswa[] | null>(null);
+  const [refreshError, setRefreshError] = useState('');
+  const penugasan = penugasanOverride ?? penugasanInit;
   const absensiList = absensiOverride ?? absensiInit;
 
   const [search, setSearch] = useState('');
@@ -110,9 +113,16 @@ export default function PelatihAbsensiPage() {
   const handleSaved = useCallback(async () => {
     if (!pelatih?.id) return;
     try {
-      const fresh = await getAbsensiByPelatihId(pelatih.id) as PelatihAbsensiLes[];
-      setAbsensiOverride(fresh);
-    } catch { /* biarkan data lama */ }
+      const [freshAbsensi, freshPenugasan] = await Promise.all([
+        getAbsensiByPelatihId(pelatih.id),
+        getPenugasanByPelatihId(pelatih.id),
+      ]);
+      setAbsensiOverride(freshAbsensi);
+      setPenugasanOverride(freshPenugasan);
+      setRefreshError('');
+    } catch (error: unknown) {
+      setRefreshError(error instanceof Error ? error.message : 'Data absensi terbaru gagal dimuat.');
+    }
   }, [pelatih]);
 
   const loading = loadingPenugasan || loadingAbsensi;
@@ -127,6 +137,12 @@ export default function PelatihAbsensiPage() {
           {ACCOUNT_BANNER[accountStatus].icon}
           <span>{ACCOUNT_BANNER[accountStatus].text}</span>
         </div>
+
+        {refreshError && (
+          <p role="alert" className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-800">
+            Absensi tersimpan, tetapi data terbaru gagal dimuat: {refreshError}
+          </p>
+        )}
 
         {loading ? (
           <div className="py-16 text-center text-sm text-slate-400">Memuat data...</div>
