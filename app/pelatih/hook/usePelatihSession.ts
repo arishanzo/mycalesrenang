@@ -1,6 +1,6 @@
 'use client';
 
-import { createContext, createElement, useContext, useEffect, useState, ReactNode } from 'react';
+import { createContext, createElement, useCallback, useContext, useEffect, useState, ReactNode } from 'react';
 import { fetchAPI } from '@/app/libs/api';
 import { Pelatih } from '@/app/pelatih/daftar/types/pelatih.types';
 import { getPelatihByEmail } from '@/app/services/pelatih.service';
@@ -18,44 +18,77 @@ interface PelatihSessionResponse extends AuthSession {
   user?: PelatihSessionUser;
 }
 
+interface PelatihSessionState {
+  session: PelatihSessionResponse;
+  pelatih: Pelatih | null;
+}
+
+const loadPelatihSession = async (): Promise<PelatihSessionState> => {
+  const session = await fetchAPI<PelatihSessionResponse>('/pelatih/auth/session', {
+    credentials: 'include',
+  });
+
+  if (!session.loggedIn || resolveAccountType(session) !== 'pelatih') {
+    return { session: { ...session, loggedIn: false }, pelatih: null };
+  }
+
+  const pelatih = session.user?.email
+    ? await getPelatihByEmail(session.user.email) as Pelatih
+    : null;
+
+  return { session, pelatih };
+};
+
 interface PelatihSessionContextValue {
   session: PelatihSessionResponse | null;
   pelatih: Pelatih | null;
   loading: boolean;
+  clearSession: () => void;
+  refreshSession: () => Promise<boolean>;
 }
 
 const PelatihSessionContext = createContext<PelatihSessionContextValue>({
   session: null,
   pelatih: null,
   loading: true,
+  clearSession: () => {},
+  refreshSession: async () => false,
 });
 
 export function PelatihSessionProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<PelatihSessionResponse | null>(null);
   const [pelatih, setPelatih] = useState<Pelatih | null>(null);
   const [loading, setLoading] = useState(true);
+  const clearSession = useCallback(() => {
+    setSession({ loggedIn: false });
+    setPelatih(null);
+    setLoading(false);
+  }, []);
+  const refreshSession = useCallback(async () => {
+    setLoading(true);
+    try {
+      const state = await loadPelatihSession();
+      setSession(state.session);
+      setPelatih(state.pelatih);
+      return state.session.loggedIn;
+    } catch (error) {
+      setSession({ loggedIn: false });
+      setPelatih(null);
+      throw error;
+    } finally {
+      setLoading(false);
+    }
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
 
     const init = async () => {
       try {
-        const s = await fetchAPI<PelatihSessionResponse>('/pelatih/auth/session', {
-          credentials: 'include',
-        });
+        const state = await loadPelatihSession();
         if (cancelled) return;
-
-        if (!s.loggedIn || resolveAccountType(s) !== 'pelatih') {
-          setSession({ ...s, loggedIn: false });
-          setPelatih(null);
-          return;
-        }
-
-        setSession(s);
-        if (s.user?.email) {
-          const data = await getPelatihByEmail(s.user.email) as Pelatih;
-          if (!cancelled) setPelatih(data);
-        }
+        setSession(state.session);
+        setPelatih(state.pelatih);
       } catch {
         if (!cancelled) setSession({ loggedIn: false });
       } finally {
@@ -69,7 +102,7 @@ export function PelatihSessionProvider({ children }: { children: ReactNode }) {
 
   return createElement(
     PelatihSessionContext.Provider,
-    { value: { session, pelatih, loading } },
+    { value: { session, pelatih, loading, clearSession, refreshSession } },
     children,
   );
 }

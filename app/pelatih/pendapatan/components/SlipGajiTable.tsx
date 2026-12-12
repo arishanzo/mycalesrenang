@@ -6,7 +6,7 @@ import { PelatihSlipGaji } from '../../daftar/types/pelatih.types';
 import { Pagination } from '../../components/Pagination';
 
 const PAGE_SIZE = 10;
-const PAGE_SIZE_MOBILE = 5;
+const PAGE_SIZE_MOBILE = 10;
 
 const SLIP_STATUS_STYLE: Record<string, string> = {
   'Sudah Ditransfer': 'bg-emerald-50 text-emerald-700 ring-emerald-200/80',

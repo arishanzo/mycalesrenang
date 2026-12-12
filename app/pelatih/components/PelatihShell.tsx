@@ -2,7 +2,8 @@
 
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { logout } from '@/app/services/pelatihauth.service';
+import Swal from 'sweetalert2';
+import { logoutPelatih } from '@/app/services/pelatih.service';
 import { usePelatihSession } from '../hook/usePelatihSession';
 import { PelatihSidebar } from './PelatihSidebar';
 import { PelatihTopbar } from './PelatihTopbar';
@@ -21,7 +22,7 @@ export function PelatihShell({
   const router = useRouter();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
-  const { session, pelatih, loading } = usePelatihSession();
+  const { session, pelatih, loading, clearSession } = usePelatihSession();
 
   useEffect(() => {
     if (!loading && !session?.loggedIn) {
@@ -41,10 +42,17 @@ export function PelatihShell({
   const handleLogout = async () => {
     setLoggingOut(true);
     try {
-      await logout();
-    } catch {
-      // tetap redirect meski sesi sudah berakhir
+      await logoutPelatih();
+    } catch (error) {
+      await Swal.fire({
+        icon: 'warning',
+        title: 'Sesi server belum terputus',
+        text: error instanceof Error
+          ? error.message
+          : 'Tidak dapat menghubungi server untuk mengakhiri sesi.',
+      });
     } finally {
+      clearSession();
       setLoggingOut(false);
       router.replace('/pelatih/login');
     }
@@ -75,6 +83,7 @@ export function PelatihShell({
         <PelatihTopbar
           title={title}
           subtitle={subtitle}
+          coachName={coachName}
           initials={initials}
           onOpenMenu={() => setSidebarOpen(true)}
         />

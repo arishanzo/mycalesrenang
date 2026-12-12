@@ -46,25 +46,11 @@ export const loginPelatih = async ( credentials: LoginCredentials): Promise<Logi
 
 
 export const daftarPelatih = async (
-  data: Partial<Pelatih> | FormData
+  data: Pelatih
 ): Promise<Pelatih[]> => {
-  const isFormData = data instanceof FormData;
-
   return await fetchAPI<Pelatih[]>("/pelatih/auth/create", {
     method: "POST",
-    headers: isFormData
-      ? {}
-      : { "Content-Type": "application/json" },
-    body: isFormData ? data : JSON.stringify(data),
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(data),
   });
-};
-
-
-
-export const logout = async () => {
-  await fetchAPI("/pelatih/auth/logout", {
-    method: "POST",
-    credentials: 'include',
-  })
-  
 };

@@ -5,7 +5,7 @@ import { Clock } from 'lucide-react';
 import { PelatihAbsensiLes } from '../../daftar/types/pelatih.types';
 import { Pagination } from '../../components/Pagination';
 
-const PAGE_SIZE = 10;
+const PAGE_SIZE = 5;
 const PAGE_SIZE_MOBILE = 5;
 
 function formatDate(dateStr: string) {

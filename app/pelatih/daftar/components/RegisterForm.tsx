@@ -45,9 +45,6 @@ export function RegisterForm() {
   const [error, setError] = useState('');
   const [submittedCode, setSubmittedCode] = useState('');
 
-  console.log('experience', experience);
-  console.log('personal', personal)
-
   const handlePersonalChange = <K extends keyof PersonalStepData>(
     field: K,
     value: PersonalStepData[K]
@@ -120,6 +117,17 @@ export function RegisterForm() {
       return;
     }
 
+    if (personal.password.length < 8) {
+      setError('Kata sandi minimal harus terdiri dari 8 karakter.');
+      setStep(1);
+      return;
+    }
+
+    if (personal.password !== personal.confirmPassword) {
+      setError('Konfirmasi kata sandi tidak cocok.');
+      setStep(1);
+      return;
+    }
 
     if (!experience.agreed) {
       setError('Mohon centang persetujuan standar keselamatan air MYCA.');
@@ -129,13 +137,12 @@ export function RegisterForm() {
     setLoading(true);
     try {
 
-       const kodePendaftaran = 'REG-MYCA-' + Math.floor(1000 + Math.random() * 9000);
+      const kodePendaftaran = 'REG-MYCA-' + Math.floor(1000 + Math.random() * 9000);
       const kodePelatih = 'MYCA-' + Math.floor(1000 + Math.random() * 9000);
-       
-       const pelatih: Pelatih = {
-      
+
+      const pelatih: Pelatih = {
         kode_pendaftaran: kodePendaftaran,
-        kode_pelatih:  kodePelatih ,
+        kode_pelatih: kodePelatih,
         nama_lengkap: personal.fullName,
         nama_panggilan: personal.nickname,
         email: personal.email,
@@ -146,24 +153,24 @@ export function RegisterForm() {
         alamat_domisili: experience.alamat_domisili,
         pengalaman: experience.pengalaman,
         Sertifikasi: experience.sertifikasi.join(', '),
-        url_berkas_sertifikat: experience.url_berkas_sertifikat
+        url_berkas_sertifikat: experience.url_berkas_sertifikat,
+      };
 
-       }
+       console.log(pelatih)
+       
+      const res = await daftarPelatih(pelatih);
 
-   const res = await daftarPelatih(pelatih)
-  
-   if(res) {
-   setSubmittedCode( kodePendaftaran);
-   }
-  
-  } catch (err) {
-    console.error(err);
-    Swal.fire({
-      icon: "error",
-      title: "Error!",
-      text: "Terjadi kesalahan server.",
-    });
-  } finally {
+      if (res) {
+        setSubmittedCode(kodePendaftaran);
+      }
+    } catch (err) {
+      console.error(err);
+      Swal.fire({
+        icon: 'error',
+        title: 'Pendaftaran gagal',
+        text: err instanceof Error ? err.message : 'Terjadi kesalahan server.',
+      });
+    } finally {
       setLoading(false);
     }
   };

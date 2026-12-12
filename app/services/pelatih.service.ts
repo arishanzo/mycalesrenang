@@ -4,6 +4,12 @@ import { Pelatih, PelatihSertifikasi, PelatihPenugasanSiswa, PelatihAbsensiLes, 
 const BASE = "/pelatih";
 const authHeaders = {};
 
+export const logoutPelatih = async (): Promise<void> =>
+  await fetchAPI<void>(`${BASE}/auth/logout`, {
+    method: "POST",
+    credentials: "include",
+  });
+
 type HonorMutationResponse = {
   success: boolean;
   message: string;

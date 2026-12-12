@@ -3,7 +3,6 @@
 import { useSyncExternalStore } from 'react';
 import Link from 'next/link';
 import { Menu } from 'lucide-react';
-import { INITIAL_COACH_PROFILE } from '../data/mockPelatih';
 
 const subscribeToNothing = () => () => {};
 const getServerDate = () => '';
@@ -19,6 +18,7 @@ const getCurrentDate = () =>
 interface PelatihTopbarProps {
   title: string;
   subtitle?: string;
+  coachName: string;
   initials: string;
   onOpenMenu: () => void;
 }
@@ -26,6 +26,7 @@ interface PelatihTopbarProps {
 export function PelatihTopbar({
   title,
   subtitle,
+  coachName,
   initials,
   onOpenMenu,
 }: PelatihTopbarProps) {
@@ -73,7 +74,7 @@ export function PelatihTopbar({
           </div>
           <div className="hidden sm:block leading-tight text-left">
             <p className="text-xs font-semibold text-slate-800 group-hover:text-[#072640] transition-colors">
-              {INITIAL_COACH_PROFILE.nickname}
+              {coachName || 'Pelatih'}
             </p>
             <p className="text-[11px] text-slate-400">Instruktur Aktif</p>
           </div>

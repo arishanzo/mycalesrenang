@@ -9,7 +9,7 @@ import { usePelatihSession } from '../../hook/usePelatihSession';
 
 export function LoginForm() {
   const router = useRouter();
-  const { session, loading: sessionLoading } = usePelatihSession();
+  const { session, loading: sessionLoading, refreshSession } = usePelatihSession();
 
   useEffect(() => {
     if (!sessionLoading && session?.loggedIn) {
@@ -38,7 +38,12 @@ export function LoginForm() {
     try {
       const res = await loginPelatih({ email: trimmedEmail, password });
       if (res?.token && res.role === 'pelatih') {
-        router.push('/pelatih/absensi');
+        const sessionReady = await refreshSession();
+        if (!sessionReady) {
+          setError('Login berhasil, tetapi sesi pelatih tidak dapat dimuat. Silakan coba lagi.');
+          return;
+        }
+        router.replace('/pelatih/absensi');
         return;
       }
       if (res?.token && res.role === 'admin') {

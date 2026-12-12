@@ -24,6 +24,7 @@ export function SlipGajiModal({
 }: SlipGajiModalProps) {
   const periode = slip.label_periode || labelPeriode(slip.periode_bulan);
   const totalDiterima = Number(slip.pendapatan_sesi ?? 0) + Number(slip.total_transport ?? 0);
+  const belumTerkonfirmasi = slip.status_pencairan !== 'Sudah Ditransfer';
   const nomorAdmin = '6289675211854';
   const pesanKonfirmasi = [
     `Halo Admin MYCA, saya ${pelatihNama}.`,
@@ -89,7 +90,9 @@ export function SlipGajiModal({
           </div>
 
           <div className="pt-3 border-t border-slate-200 flex items-center justify-between">
-            <span className="text-sm font-semibold text-slate-900">Total Pendapatan</span>
+            <span className="text-sm font-semibold text-slate-900">
+              {belumTerkonfirmasi ? 'Total Slip Belum Terkonfirmasi' : 'Total Pendapatan'}
+            </span>
             <span className="text-lg font-semibold text-[#072640] tabular-nums">
               {formatRupiah(totalDiterima)}
             </span>
@@ -98,7 +101,7 @@ export function SlipGajiModal({
 
         <div className="px-6 py-4 bg-slate-50 border-t border-slate-100 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="text-[11px] text-slate-400 space-y-0.5">
-            <p>Status: {slip.status_pencairan ?? 'Menunggu Pencairan'}</p>
+            <p>Status: {belumTerkonfirmasi ? 'Belum terkonfirmasi' : 'Sudah dikonfirmasi'}</p>
             {slip.tanggal_dibayar && <p>Tanggal: {slip.tanggal_dibayar}</p>}
           </div>
           <div className="flex flex-wrap gap-2">
