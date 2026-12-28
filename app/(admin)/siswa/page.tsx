@@ -51,16 +51,34 @@ export default function SiswaPage() {
   const [currentPage, setCurrentPage] = useState(1);
   const PAGE_SIZE = 40;
 
-  const filtered = booking?.filter((s) => {
-    const matchSearch = s.student_name.toLowerCase().includes(search.toLowerCase()) || s.phone.toLowerCase().includes(search.toLowerCase());
-    const expired = isExpired(s);
-    const displayStatus = expired ? 'Nonaktif' : AKTIF_STATUS.includes(s.status) ? 'Aktif' : 'Pending';
-    const matchStatus = filterStatus === 'Semua' || displayStatus === filterStatus;
-    const matchProgram = filterProgram === 'Semua' || MYCA_PACKAGES.find(p => p.id === s?.package_id)?.type === filterProgram;
-    return matchSearch && matchStatus && matchProgram;
-  }).filter((item, index, self) =>
-    index === self.findIndex(t => t.student_name.toLowerCase() === item.student_name.toLowerCase())
-  ) ?? [];
+const filtered = booking?.filter((s) => {
+  const matchSearch =
+    s.student_name.toLowerCase().includes(search.toLowerCase()) ||
+    s.phone.toLowerCase().includes(search.toLowerCase());
+
+  const expired = isExpired(s);
+
+  const displayStatus = expired
+    ? 'Nonaktif'
+    : AKTIF_STATUS.includes(s.status)
+      ? 'Aktif'
+      : 'Pending';
+
+  const matchStatus =
+    filterStatus === 'Semua' || displayStatus === filterStatus;
+
+  const matchProgram =
+    filterProgram === 'Semua' ||
+    MYCA_PACKAGES.find(p => p.id === s.package_id)?.type === filterProgram;
+
+  return matchSearch && matchStatus && matchProgram;
+}).filter((item, index, self) =>
+  index === self.findIndex(t =>
+    t.student_name.trim().toLowerCase() === item.student_name.trim().toLowerCase() &&
+    t.phone === item.phone &&
+    t.package_id === item.package_id
+  )
+) ?? [];
 
   const totalPages = Math.ceil(filtered.length / PAGE_SIZE);
   const paginated = filtered.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
@@ -147,7 +165,7 @@ export default function SiswaPage() {
               <thead>
                 <tr className="border-b border-slate-100">
                  
-                  {['No', 'Nama Lengkap Siswa' , 'email', 'Nama Panggilan Siswa', 'Nama Orang Tua', 'Umur', 'Tanggal Lahir', 'Program', 'Jenis Kelamin', 'Telepon', 'Status', 'Detail'].map((h) => (
+                  {['No', 'Nama Lengkap Siswa' , 'email', 'Nama Panggilan Siswa', 'Nama Orang Tua', 'Umur', 'Tanggal Lahir', 'Program', 'Jenis Kelamin', 'Telepon', 'Status', 'referensi', 'Detail'].map((h) => (
                     <th key={h} className="text-left px-3 py-2.5 text-marine-400 font-semibold uppercase tracking-wide text-[10px] whitespace-nowrap">{h}</th>
                   ))}
                 </tr>
@@ -195,6 +213,7 @@ export default function SiswaPage() {
                       </span>
                     </td>
                    
+                     <td className="px-3 py-2.5 text-marine-600">{s.referensi}</td>
                     <td className="px-3 py-2.5">
                       <a href='/transaksi' className=" rounded-lg hover:bg-marine-100 text-marine-400 hover:text-marine-700 transition-colors">
                        <Eye />

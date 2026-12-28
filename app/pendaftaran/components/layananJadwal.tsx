@@ -45,6 +45,10 @@ interface LayananJadwalProps {
   setStartDate: (date: string) => void;
   notes: string;
   setNotes: (value: string) => void;
+  setReferensiForm: (value: string) => void;
+   referensiForm: string;
+   setNamaTeman: (value: string) => void;
+   namaTeman: string;
 
   selectedPackage: {
     name: string;
@@ -88,10 +92,15 @@ const LayananJadwal = ({
   setCustomLocation,
     setDiscount,
     discount,
-  
+    referensiForm,
+    setNamaTeman,
+    namaTeman,
+  setReferensiForm,
 }: LayananJadwalProps) => {
   const [category, setCategory] = useState<string>('asisten');
   const [submitted, setSubmitted] = useState(false);
+ 
+
 
   const handleNext = () => {
     setSubmitted(true);
@@ -217,16 +226,19 @@ const [voucherDiskon, setVoucherDiskon] = useState<VouchersData>();
             </label>
             <select
               id="select-category"
-              value={category}
+              value={packageId ? category : ''}
               onChange={e => handleCategoryChange(e.target.value)}
               className="w-full bg-marine-50/50 hover:bg-white text-sm py-3 px-4 rounded-xl border border-marine-100 focus:border-cyan-500 focus:outline-none transition-colors"
             >
+            <option value={''}>
+              Pilih Kategori Program
+            </option>
               {CATEGORIES.map(c => (
                 <option key={c.id} value={c.id}>{c.label}</option>
               ))}
             </select>
           </div>
-
+   {submitted && !category && err('Kategori wajib dipilih')}
 
            {/* Dropdown Paket Bulanan */}
           <div className="flex flex-col gap-2">
@@ -239,12 +251,14 @@ const [voucherDiskon, setVoucherDiskon] = useState<VouchersData>();
               onChange={e => setPaketBulanan(e.target.value)}
               className="w-full bg-marine-50/50 hover:bg-white text-sm py-3 px-4 rounded-xl border border-marine-100 focus:border-cyan-500 focus:outline-none transition-colors"
             >
-              <option value={'-'}>Pilih Paket Bulanan</option>
+              <option value={""} >Pilih Paket Bulanan</option>
               <option value={'3 bulan'}>Paket 3 Bulan</option>
               <option value={'6 bulan'}>Paket 6 Bulan</option>
-               <option value={'-'}>Tidak Paket Bulanan</option>
+               <option value={'-'}>Tidak Ada Paket</option>
             </select>
           </div>
+
+             {submitted && !paketBulanan && err('Paket wajib dipilih')}
 
           {/* Dropdown Paket */}
           <div className="flex flex-col gap-2">
@@ -252,10 +266,11 @@ const [voucherDiskon, setVoucherDiskon] = useState<VouchersData>();
               Paket <span className="text-red-500">*</span>
             </label>
             <select
-              value={packageId as string}
+              value={packageId as string || ''}
               onChange={(handlePackageChange)}
               className="w-full bg-marine-50/50 hover:bg-white text-sm py-3 px-4 rounded-xl border border-marine-100 focus:border-cyan-500 focus:outline-none transition-colors"
             >
+              <option value="">Pilih Paket Renang</option>
               {filteredPackages.map(pkg => (
                 <option key={pkg.id} value={pkg.id}>
                   {TYPE_LABEL[pkg.type]} — {pkg.name} · Rp {pkg.pricePerPerson.toLocaleString('id-ID')}/org
@@ -271,6 +286,8 @@ const [voucherDiskon, setVoucherDiskon] = useState<VouchersData>();
               </div>
             )}
           </div>
+          
+            {submitted && !packageId && err('Paket wajib dipilih')}
 
          {/* Lokasi */}
             <div className="flex flex-col gap-2">
@@ -284,6 +301,7 @@ const [voucherDiskon, setVoucherDiskon] = useState<VouchersData>();
                 onChange={e => setLocationId(e.target.value)}
                 className="w-full bg-marine-50/50 hover:bg-white text-sm py-3 px-4 rounded-xl border border-marine-100 focus:border-cyan-500 focus:outline-none transition-colors"
               >
+                <option>Pilih Lokasi Kolam</option>
                 {MYCA_LOCATIONS.map(loc => (
                   <option key={loc.id} value={loc.name}>{loc.name}</option>
                 ))}
@@ -301,6 +319,9 @@ const [voucherDiskon, setVoucherDiskon] = useState<VouchersData>();
               )}
 
             </div>
+
+            
+            {submitted && !customLocation && err('Lokasi Renang wajib dipilih')}
 
            
          {/* Jam Les */}
@@ -435,6 +456,50 @@ const [voucherDiskon, setVoucherDiskon] = useState<VouchersData>();
             />
             {submitted && !startDate && err('Tanggal mulai les wajib diisi')}
           </div>
+          
+            {/* Referensi */}
+          <div className="flex flex-col gap-2">
+            <label className="text-xs font-semibold text-marine-900 uppercase tracking-wider flex items-center gap-1">
+             Dapat Informasi Darimana <span className="text-red-500">*</span>
+            </label>
+                 <select
+              id="select-referensi"
+              value={referensiForm}
+              onChange={e => setReferensiForm(e.target.value)}
+              className="w-full bg-marine-50/50 hover:bg-white text-sm py-3 px-4 rounded-xl border border-marine-100 focus:border-cyan-500 focus:outline-none transition-colors"
+            >
+                <option >Pilih Opsi</option>
+              <option value={'instagram'}>Instagram</option>
+              <option value={'facebook'}>Facebook</option>
+              <option value={'tiktok'}>Tiktok</option>
+               <option value={'Youtbe'}>Youtobe</option>
+               <option value={'google'}>Google</option>
+                <option value={'teman'}>Teman</option>
+            </select>
+              
+                {/* Muncul hanya jika memilih Teman */}
+  {referensiForm === "teman" && (
+    <div className="flex flex-col gap-2 mt-2">
+      <label
+        htmlFor="nama-teman"
+        className="text-xs font-semibold text-marine-900 uppercase tracking-wider"
+      >
+        Nama Teman <span className="text-red-500">*</span>
+      </label>
+
+      <input
+        id="nama-teman"
+        type="text"
+        value={namaTeman}
+        onChange={(e) => setNamaTeman(e.target.value)}
+        placeholder="Masukkan nama teman"
+        required
+        className="w-full bg-marine-50/50 hover:bg-white text-sm py-3 px-4 rounded-xl border border-marine-100 focus:border-cyan-500 focus:outline-none transition-colors"
+      />
+    </div>
+  )}
+       {submitted && !referensiForm && err('Referensi Harus wajib dipilih')}
+            </div>
 
           {/* Catatan */}
           <div className="flex flex-col gap-2">

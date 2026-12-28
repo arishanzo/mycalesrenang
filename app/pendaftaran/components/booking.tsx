@@ -30,16 +30,20 @@ const BookingForm = () => {
   const [phone, setPhone] = useState('');
 
   // Step 2 – Layanan & Jadwal
-  const [packageId, setPackageId] = useState('a-semiprivat-4x');
-  const [locationId, setLocationId] = useState('mijen-lakers');
+  const [packageId, setPackageId] = useState('');
+  const [locationId, setLocationId] = useState('');
   const [courseTime, setCourseTime] = useState('');
   const [courseDays, setCourseDays] = useState<CourseDays[]>([]);
   const [startDate, setStartDate] = useState('');
   const [notes, setNotes] = useState('');
   const [paketBulanan, setPaketBulanan] = useState<string>('-')
+  const [referensiForm, setReferensiForm] = useState<string>('')
+   const [namaTeman, setNamaTeman] = useState("");
   
   const [customLocation, setCustomLocation] = useState('');
 
+
+  console.log(referensiForm)
 
   // Step 3 – Bukti Pembayaranh
 const [paymentProof, setPaymentProof] = useState<globalThis.File | null>(null);
@@ -68,7 +72,7 @@ const [paymentProof, setPaymentProof] = useState<globalThis.File | null>(null);
   const totalPrice = discount > 0 ? discount : selectedPackage.pricePerPerson;
 
   const isStep1Valid = studentName.trim().length >= 3 && gender !== '' && birthDate !== '' && Number(age) > 0 && email !== '' && phone.trim().length >= 9;
-  const isStep2Valid = packageId !== '' && locationId !== ''  && courseTime !== '' && startDate !== '' && courseDays.length > 0;
+  const isStep2Valid = packageId !== '' && locationId !== ''  && courseTime !== '' && startDate !== '' && referensiForm !== '' && courseDays.length > 0 && paketBulanan !== '' ;
   const isStep3Valid = confirmedBooking !== null;
   const isStep4Valid = paymentProof !== null;
 
@@ -96,7 +100,6 @@ const [paymentProof, setPaymentProof] = useState<globalThis.File | null>(null);
 
     const newBooking: BookingSubmission = {
       id: Math.random().toString(36).substr(2, 9),
-      
       booking_code: randomCode,
       student_name: studentName,
       nama_panggilan: namaPanggilan,
@@ -106,6 +109,7 @@ const [paymentProof, setPaymentProof] = useState<globalThis.File | null>(null);
       age: Number(age),
       phone,
       email: email,
+      program: paketBulanan || '-',
       package_id: packageId,
       location_id: customLocation ? customLocation : locationId,
       course_day: courseDays.map(i => i.name).join(','),
@@ -115,7 +119,9 @@ const [paymentProof, setPaymentProof] = useState<globalThis.File | null>(null);
       notes,
       total_price: totalPrice,
       paymentProof: paymentProof ?? undefined,
-      status: 'Menunggu Konfirmasi'
+      status: 'Menunggu Konfirmasi',
+     referensi: referensiForm === "teman" && namaTeman.trim()
+   ? `${namaTeman}` : referensiForm,
     };
     
     const updatedHistory = [newBooking, ...bookingHistory];
@@ -155,6 +161,7 @@ Saya ingin konfirmasi pendaftaran.
 *Email:* ${booking.email}
 *Nama Orang Tua:* ${booking.parent_name ?? '-'}
 *Progam Kelas:* ${pkgid || '-'}
+*Paket Bulanan:* ${paketBulanan || '-'}
 *Jenis Progam Kelas:* ${pkg}
 *Lokasi:* ${loc}
 *Jadwal:* ${booking.schedule_preference ?? '-'}
@@ -162,6 +169,9 @@ Saya ingin konfirmasi pendaftaran.
 *Tanggal Mulai:* ${booking?.start_date ? new Date(booking.start_date).toLocaleDateString('id-ID', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' }) : '-'}
 *Jam Les:* ${booking?.course_time}
 *Hari Les:* ${(courseDays.map(i => i.name).join(',')) || '-'}
+"Dapat Info Dari:* ${  referensiForm === "teman" && namaTeman.trim()
+   ? `${referensiForm}-${namaTeman.trim()}`
+      : referensiForm}
 
 Terima kasih!`;
 
@@ -330,6 +340,10 @@ const handleFinishPayment = async () => {
               setCourseDays={setCourseDays}
               customLocation={customLocation}
               setCustomLocation={setCustomLocation}
+              setReferensiForm={setReferensiForm}
+              referensiForm={referensiForm}
+              setNamaTeman={setNamaTeman}
+              namaTeman={namaTeman}
              />
             )}
 

@@ -291,7 +291,7 @@ const handleHapus = async (id: string) => {
             <table className="w-full text-xs">
               <thead>
                 <tr className="border-b border-slate-100">
-                  {['Kode Booking', 'Siswa', 'Paket',  'Nominal', 'Status',  'Program', 'Category', 'Type',  'Tanggal Mulai', 'Lihat Pembayaran', 'Aksi'].map((h) => (
+                  {['Kode Booking', 'Siswa', 'Paket',  'Nominal', 'Status',  'Program', 'Category', 'Type',  'Tanggal Mulai', 'Lihat Pembayaran', 'referensi', 'Aksi'].map((h) => (
                     <th key={h} className="text-left px-3 py-2.5 text-marine-400 font-semibold uppercase tracking-wide text-[10px] whitespace-nowrap">{h}</th>
                   ))}
                 </tr>
@@ -331,8 +331,7 @@ const handleHapus = async (id: string) => {
                    
                       <td className="px-3 py-2.5 text-marine-400 whitespace-nowrap">{new Date(t.start_date).toLocaleDateString('id-ID')}</td>
 
-                   
-                   
+                  
                      <td className="px-3 py-2.5">
                         <div className="flex items-center gap-2">
                             <button
@@ -343,6 +342,9 @@ const handleHapus = async (id: string) => {
                             </button>
                         </div>
                         </td>
+
+                            <td className="px-3 py-2.5 text-marine-600">{t.referensi}</td>
+                  
 
                     <td className="px-3 py-2.5">
                         <div className="flex items-center gap-2">

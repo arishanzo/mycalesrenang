@@ -85,6 +85,7 @@ export interface BookingSubmission {
   age: number;
   phone: string;
   email: string;
+  program: string;
   package_id: string;
   location_id: string;
   course_day: string,
@@ -95,6 +96,7 @@ export interface BookingSubmission {
   total_price: number;
    paymentProof?: File | string; // base64 image or file URL
   status: 'Perpanjangan - Menunggu Konfirmasi' | 'Menunggu Konfirmasi' | 'Terkonfirmasi' | 'Pembayaran Diterima' | 'Perpanjangan - Terkonfirmasi';
+  referensi: string;
   end_date?: string;
   submitted_at?: DateTime;
 }
