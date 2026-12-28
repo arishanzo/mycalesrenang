@@ -106,6 +106,7 @@ const [paymentProof, setPaymentProof] = useState<globalThis.File | null>(null);
       age: Number(age),
       phone,
       email: email,
+      program: paketBulanan || '-',
       package_id: packageId,
       location_id: customLocation ? customLocation : locationId,
       course_day: courseDays.map(i => i.name).join(','),

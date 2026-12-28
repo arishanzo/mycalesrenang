@@ -96,7 +96,7 @@ export interface BookingSubmission {
   total_price: number;
    paymentProof?: File | string; // base64 image or file URL
   status: 'Perpanjangan - Menunggu Konfirmasi' | 'Menunggu Konfirmasi' | 'Terkonfirmasi' | 'Pembayaran Diterima' | 'Perpanjangan - Terkonfirmasi';
-  referensi: string;
+  referensi?: string;
   end_date?: string;
   submitted_at?: DateTime;
 }
