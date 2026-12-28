@@ -36,7 +36,7 @@ const BookingForm = () => {
   const [courseDays, setCourseDays] = useState<CourseDays[]>([]);
   const [startDate, setStartDate] = useState('');
   const [notes, setNotes] = useState('');
-  const [paketBulanan, setPaketBulanan] = useState<string>('-')
+  const [paketBulanan, setPaketBulanan] = useState<string>('')
   const [referensiForm, setReferensiForm] = useState<string>('')
    const [namaTeman, setNamaTeman] = useState("");
   

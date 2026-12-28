@@ -97,7 +97,7 @@ const LayananJadwal = ({
     namaTeman,
   setReferensiForm,
 }: LayananJadwalProps) => {
-  const [category, setCategory] = useState<string>('asisten');
+  const [category, setCategory] = useState<string>('');
   const [submitted, setSubmitted] = useState(false);
  
 
@@ -110,6 +110,7 @@ const LayananJadwal = ({
 
   const { voucher } = UseGetVoucher();
   const [searchVoucher, setSearchVocuher] = useState('');
+
 
  const filteredPackages = MYCA_PACKAGES
   .filter(p => p.category === category) // ambil sesuai kategori
@@ -321,7 +322,7 @@ const [voucherDiskon, setVoucherDiskon] = useState<VouchersData>();
             </div>
 
             
-            {submitted && !customLocation && err('Lokasi Renang wajib dipilih')}
+            {submitted && !locationId && err('Lokasi Renang wajib dipilih')}
 
            
          {/* Jam Les */}
